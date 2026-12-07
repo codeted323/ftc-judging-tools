@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FTC Judging Tools</title>
+<meta name="description" content="A concept proposal, with two working prototypes, for digital judging tools at FIRST Tech Challenge events.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a calm, short proposal summary for volunteers and program staff
+   IDEA the judge's clipboard: a stack of paper forms next to one phone form
+   PICTURE "up to 5 paper forms" stacked beside "1 phone form", with what gets built automatically
+   COLOUR white sheet, near-black ink, safety orange for Option A, deep teal for Option B
+   TYPE Barlow Condensed (event signage) + Inter
+   LAYOUT title and buttons on top, forms picture full width under it; then two short lists and two cards */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141414);--ink:light-dark(#161616,#ececec);--mute:light-dark(#555,#aaa);--line:light-dark(#dedede,#333);--card:light-dark(#f6f5f2,#1d1d1d);--paper:light-dark(#fffdf8,#232220);--or:#e8650f;--orl:light-dark(#fde6d6,#3a2414);--te:#0b6e75;--tel:light-dark(#d7eef0,#12302f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Inter,sans-serif;line-height:1.05;letter-spacing:-.01em;text-wrap:balance;margin:0 0 .35em}
+h1{font-size:clamp(38px,6vw,56px)}h2{font-size:clamp(28px,4vw,36px)}h3{font-size:24px}
+p{max-width:62ch;margin:0 0 .8em}
+a{color:inherit}
+a:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1080px;margin:0 auto}
+.mute{color:var(--mute)}.small{font-size:15px}
+.btn{display:inline-flex;align-items:center;min-height:46px;padding:10px 18px;border-radius:8px;font-weight:600;text-decoration:none;border:2px solid var(--ink)}
+.btn.dark{background:var(--ink);color:var(--bg)}
+.btn.or{background:var(--or);border-color:var(--or);color:#fff}
+.btn.te{background:var(--te);border-color:var(--te);color:#fff}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+nav.top{border-bottom:1px solid var(--line)}
+nav.top .in{display:flex;flex-wrap:wrap;gap:2px 6px;padding:8px max(5vw,16px);max-width:1080px;margin:0 auto;align-items:center}
+nav.top a{text-decoration:none;font-size:15px;font-weight:600;padding:10px 8px;border-radius:6px}
+nav.top a:hover{background:var(--card)}
+nav.top .nm{font-family:"Barlow Condensed",Inter,sans-serif;font-size:21px;margin-right:auto;padding-left:0}
+@media(max-width:600px){nav.top .nm{flex-basis:100%}}
+.hero .meta{font-size:15px;color:var(--mute);margin-bottom:18px}
+.cta{display:flex;flex-wrap:wrap;gap:10px;margin-top:6px}
+</style>
+<nav class="top" aria-label="Site"><div class="in">
+<a class="nm" href="index.html">FTC Judging Tools</a>
+<a href="proposal.html">Proposal</a><a href="iterative.html">Option A app</a><a href="radical.html">Option B app</a>
+</div></nav>
+
+<header class="band hero"><div class="wrap">
+<h1>A proposal for digital judging tools at FIRST Tech Challenge events</h1>
+<p class="meta">Concept draft with two working prototypes · Shared for discussion by a FIRST in Michigan volunteer · December 2026</p>
+<p>FTC judges are volunteers who do careful work on a tight schedule, much of it on paper. This proposal looks at how phone-based tools could take over the paperwork, while every decision stays with the judges and the Judge Advisor.</p>
+<div class="cta"><a class="btn dark" href="proposal.html">Read the proposal</a><a class="btn" href="#approaches">See the two solutions</a></div>
+</div></header>
+
+<style>
+.forms{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:20px;align-items:stretch;margin-top:8px}
+.pane{border-radius:14px;padding:20px}
+.pane.now{background:var(--card)}
+.pane.new{background:var(--orl)}
+.count{font-family:"Barlow Condensed",Inter,sans-serif;font-size:clamp(56px,9vw,84px);font-weight:700;line-height:.9}
+.count small{font-size:22px;font-weight:600;margin-left:8px}
+.stack{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:6px}
+.stack li{background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:8px 12px;font-size:15px;box-shadow:2px 2px 0 var(--line)}
+.stack li i{font-style:normal;color:var(--mute);font-size:13px}
+.arrow{align-self:center;font-family:"Barlow Condensed",Inter,sans-serif;font-size:42px;color:var(--or)}
+.phone{margin:14px 0 10px;background:var(--bg);border:3px solid var(--ink);border-radius:18px;padding:12px 14px;max-width:260px}
+.phone b{display:block}
+.auto{list-style:none;padding:0;margin:0;font-size:15px}
+.auto li{padding:4px 0}
+.auto li::before{content:"✓ ";color:var(--or);font-weight:700}
+@media(max-width:760px){.forms{grid-template-columns:1fr}.arrow{transform:rotate(90deg);justify-self:center}}
+</style>
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Fewer forms to fill in by hand</h2>
+<div class="forms">
+<div class="pane now"><div class="count">5<small>paper forms</small></div>
+<p class="small mute" style="margin:4px 0 0">From FIRST's published judging process.</p>
+<p class="small mute" style="margin:10px 0 0">Plus typing feedback into the event system afterward.</p>
+<ul class="stack">
+<li>Judging Feedback Form</li><li>Judging Summary Sheet</li><li>Nomination sheet <i>· optional</i></li><li>Waterfall chart <i>· optional</i></li><li>Award Ranking Sheet <i>· optional</i></li>
+</ul></div>
+<div class="arrow" aria-hidden="true">→</div>
+<div class="pane new"><div class="count">1<small>phone form</small></div>
+<div class="phone"><b>Team 30690</b><span class="small mute">Criteria · comments · memory hook</span></div>
+<p class="small" style="margin:0 0 4px"><b>Which then automatically builds:</b></p>
+<ul class="auto"><li>Rankings and nominations</li><li>Inspire eligibility check</li><li>Award allocation and the final winners list</li><li>Award script prompts</li></ul>
+</div></div>
+<p class="small mute" style="margin-top:10px">Events vary, and some panels skip the optional forms. Form names are from FIRST's FTC Judging Process Guide.</p>
+</div></section>
+
+<style>
+.opp{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 32px}
+.opp li{padding:11px 0;border-bottom:1px solid var(--line)}
+@media(max-width:720px){.opp{grid-template-columns:1fr}}
+</style>
+<section class="band" style="background:var(--card)"><div class="wrap">
+<h2>Current state</h2>
+<p class="mute small">These describe the load the current format puts on volunteers.</p>
+<ul class="opp">
+<li>Interview notes can be rewritten several times before they reach the final winners list.</li>
+<li>Ranking teams relies on memory, which gets harder as the day goes on.</li>
+<li>Inspire award eligibility is checked by hand across several award lists.</li>
+<li>Pit interviews and follow-ups are noisy, and teams are often away at queuing or on the field.</li>
+<li>Consistency between judging panels is hard to determine.</li>
+<li>Award scripts are written at the end of a long day.</li>
+</ul>
+</div></section>
+
+<style>
+.ap{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:12px}
+.ap>div{border-radius:14px;padding:22px;display:flex;flex-direction:column}
+.ap .a{background:var(--orl)}.ap .b{background:var(--tel)}
+.ap ul{padding-left:20px;margin:8px 0 18px}.ap li{margin:5px 0}
+.st{font-size:14px;font-weight:700;margin-bottom:4px}
+.ap .btn{margin-top:auto;align-self:flex-start}
+@media(max-width:760px){.ap{grid-template-columns:1fr}}
+footer{padding:22px max(5vw,16px);font-size:14px;color:var(--mute);border-top:1px solid var(--line)}
+</style>
+<section class="band" id="approaches"><div class="wrap">
+<h2>Two proposed solutions</h2>
+<div class="ap">
+<div class="a"><div class="st">Fits current rules</div><h3>Option A · Iterative</h3>
+<p class="small">Today's process, just moved onto judges' phones (think: Nexus).</p>
+<ul class="small"><li>One form per team instead of several</li><li>Waterfall ranking in a few taps</li><li>Eligibility, allocation and the final winners list done automatically</li></ul>
+<a class="btn or" href="iterative.html">Try the Option A app</a></div>
+<div class="b"><div class="st">Would need approval and a pilot</div><h3>Option B · Radical</h3>
+<p class="small">A "flipped" interview: teams can share their presentation beforehand, so the interview is all conversation.</p>
+<ul class="small"><li>Judges score independently, then compare</li><li>Only real disagreements are discussed</li><li>Shortlisted teams are pinged for a second look</li></ul>
+<a class="btn te" href="radical.html">Try the Option B app</a></div>
+</div>
+<p class="small" style="margin-top:18px"><a href="proposal.html#script-example">See an example award script prompt →</a></p>
+<p class="small mute" style="margin-top:8px">Both apps open with a sample event to explore, or a blank one to set up. They keep data only in your own browser and send nothing anywhere; please don't enter real student information.</p>
+</div></section>
+<footer><div class="wrap">Concept draft by a FIRST in Michigan volunteer. Not affiliated with or endorsed by FIRST. FIRST®, FIRST® Tech Challenge and FIRST® Robotics Competition are registered trademarks of FIRST.</div></footer>
+</body>
+</html>

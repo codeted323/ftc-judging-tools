@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FTC Judging Proposal</title>
+<meta name="description" content="Full proposal: two approaches to digital judging tools at FIRST Tech Challenge events, with sources.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a readable proposal document, calm and scannable
+   IDEA an event volunteer handbook: short sections, ruled lists, clear labels
+   PICTURE one graphic per option: the forms stack (A) and the scoring funnel (B)
+   COLOUR white sheet, near-black ink, safety orange for A, deep teal for B, red for judge-only data
+   TYPE Barlow Condensed (event signage) + Inter
+   LAYOUT one reading column with full-width bands; two columns only where things compare */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141414);--ink:light-dark(#161616,#ececec);--mute:light-dark(#555,#aaa);--line:light-dark(#dedede,#333);--card:light-dark(#f6f5f2,#1d1d1d);--paper:light-dark(#fffdf8,#232220);--or:#e8650f;--orl:light-dark(#fde6d6,#3a2414);--te:#0b6e75;--tet:light-dark(#0b6e75,#3fb7bf);--tel:light-dark(#d7eef0,#12302f);--red:light-dark(#b3261e,#ff7b72);--amb:light-dark(#8a5a00,#f0b84a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Inter,sans-serif;line-height:1.05;letter-spacing:-.01em;text-wrap:balance;margin:0 0 .4em}
+h1{font-size:clamp(36px,6vw,52px)}h2{font-size:clamp(28px,4vw,36px)}h3{font-size:23px}
+p{max-width:66ch;margin:0 0 .8em}
+a{color:inherit}a:focus-visible,summary:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.band{padding:clamp(28px,4vw,52px) max(5vw,16px)}
+.wrap{max-width:1000px;margin:0 auto}
+.mute{color:var(--mute)}.small{font-size:15px}
+.tag{display:inline-block;font-size:13px;font-weight:600;border-radius:4px;padding:0 7px;white-space:nowrap;vertical-align:1px;line-height:1.6}
+.pub{border:1px solid var(--mute);color:var(--mute)}.chk{border:1px solid var(--amb);color:var(--amb)}.sec{background:var(--red);color:var(--bg)}
+.list{list-style:none;padding:0;margin:0}.list li{padding:10px 0;border-bottom:1px solid var(--line)}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+@media(max-width:760px){.cols{grid-template-columns:1fr}}
+.btn{display:inline-flex;align-items:center;min-height:46px;padding:10px 18px;border-radius:8px;font-weight:600;text-decoration:none;color:#fff}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:14px;color:var(--mute)}
+@media(max-width:640px){.stack thead{display:none}.stack tr{display:grid;padding:8px 0;border-bottom:1px solid var(--line)}.stack td{border:0;padding:3px 0}.stack td::before{content:attr(data-l);display:block;font-size:13px;color:var(--mute)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+nav.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav.top .in{display:flex;gap:2px;overflow-x:auto;padding:6px max(5vw,16px);max-width:1000px;margin:0 auto}
+nav.top a{flex:none;text-decoration:none;font-size:15px;font-weight:600;padding:10px 9px;border-radius:6px}
+nav.top a:hover{background:var(--card)}
+</style>
+<nav class="top" aria-label="Sections"><div class="in">
+<a href="index.html">← Summary</a><a href="#today">Today</a><a href="#version-a">Option A</a><a href="#script-example">Script example</a><a href="#version-b">Option B</a><a href="#compare">Compare</a><a href="#privacy">Privacy</a><a href="#rollout">Rollout</a><a href="#sources">Sources</a>
+</div></nav>
+
+<header class="band" style="border-bottom:6px solid var(--or)"><div class="wrap">
+<h1>Full proposal: digital judging tools for FTC events</h1>
+<p class="mute small">Concept draft · Shared for discussion by a FIRST in Michigan volunteer · December 2026 · Not affiliated with FIRST</p>
+<p>This page explains how FIRST Tech Challenge judging works today, where it might be made easier, and two possible approaches. <b>Option A</b> keeps the current process and moves it onto phones. <b>Option B</b> tries a few process changes and would need approval and a pilot first. Both have a working prototype.</p>
+</div></header>
+
+<section class="band" id="today"><div class="wrap">
+<h2>How FTC judging works today</h2>
+<p>FIRST publishes the judging process in detail.</p>
+<ul class="list">
+<li>Judges work in panels of 2–3. No judge interviews or decides alone.</li>
+<li>Every team gets the same interview time: at least 10 minutes, 15 recommended, starting with up to 5 minutes of team presentation.</li>
+<li>Each interview opens with two questions from FIRST's Judging Question Bank.</li>
+<li>Panels usually nominate their top 2 teams per award. Award panels then rank roughly 5–8 teams per award.</li>
+<li>An Inspire candidate must appear on the Think list and at least one list from each of the other two award groups.</li>
+<li>Awards go to Inspire first (1st, 2nd and 3rd), then 1st place for every other award, then their 2nd and 3rd places. A team can be named for only one judged award.</li>
+<li>The waterfall chart and ranking sheets are optional working documents, kept confidential and destroyed after the event.</li>
+<li>Judges read at most 15 portfolio pages, don't follow links or QR codes, don't pre-read before meeting the team, and do no outside research.</li>
+</ul>
+<p class="small mute" style="margin-top:12px">FIRST's online Event Portal already supports panels, notes, a deliberation room and award entry, mainly for hybrid and remote events. In-person events, such as FIRST in Michigan's middle school qualifiers, often still run on paper.</p>
+</div></section>
+
+<section class="band" style="background:var(--card)"><div class="wrap">
+<h2>Current state: where the workload falls</h2>
+<p class="small mute">These describe the load the current format puts on volunteers.</p>
+<ul class="list">
+<li><b>Repeated writing.</b> Interview notes can be rewritten onto feedback forms, summary sheets and rankings, then typed into the event system.</li>
+<li><b>Memory.</b> The waterfall ranking works best when judges recall each team clearly, which gets harder later in the day.</li>
+<li><b>Manual checks.</b> Inspire award eligibility is checked by eye across several award lists, and FIRST's guide notes that transposed team numbers are a known risk.</li>
+<li><b>Pit interviews and follow-ups.</b> Conversations compete with event noise, and teams are often away at queuing or on the field.</li>
+<li><b>Consistency.</b> How consistent panels are with each other is hard to determine. Teams sometimes receive an encouraging feedback form but then no award, because the form records first impressions only and later calibration isn't visible to teams.</li>
+<li><b>Award scripts.</b> They're written at the end of a long day, when judges have the least time.</li>
+</ul>
+</div></section>
+
+<style>
+.forms{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:18px;align-items:stretch;margin:18px 0}
+.pane{border-radius:14px;padding:18px}.now{background:var(--card)}.new{background:var(--orl)}
+.count{font-family:"Barlow Condensed",Inter,sans-serif;font-size:64px;font-weight:700;line-height:.9}
+.count small{font-size:20px;margin-left:8px}
+.pstack{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:5px}
+.pstack li{background:var(--paper);border:1px solid var(--line);border-radius:4px;padding:7px 11px;font-size:15px;box-shadow:2px 2px 0 var(--line)}
+.pstack i{font-style:normal;color:var(--mute);font-size:13px}
+.arrow{align-self:center;font-family:"Barlow Condensed",Inter,sans-serif;font-size:40px;color:var(--or)}
+.auto{list-style:none;padding:0;margin:10px 0 0;font-size:15px}.auto li{padding:3px 0}.auto li::before{content:"✓ ";color:var(--or);font-weight:700}
+@media(max-width:760px){.forms{grid-template-columns:1fr}.arrow{transform:rotate(90deg);justify-self:center}}
+.roles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.roles div{border-top:3px solid var(--or);padding-top:8px}
+.roles ul{margin:0;padding-left:18px;font-size:15px}.roles li{margin:4px 0}
+@media(max-width:820px){.roles{grid-template-columns:1fr}}
+.box{border:1px solid var(--or);border-radius:12px;padding:16px;margin:22px 0;background:var(--orl)}
+.box ol{margin:6px 0 0;padding-left:22px}.box li{margin:6px 0}
+</style>
+<section class="band" id="version-a"><div class="wrap">
+<h2>Option A · Iterative: the same process, on phones</h2>
+<p>Option A keeps every current rule and step, and just digitizes it (think of it as Nexus for judging). Judge Advisors set up the event: judge types, panels, schedules and so on. Judges fill in one short form per team on their phone, and the app builds everything else from it. Judges and the Judge Advisor still make every decision.</p>
+<div class="forms">
+<div class="pane now"><div class="count">5<small>paper forms</small></div>
+<ul class="pstack"><li>Judging Feedback Form</li><li>Judging Summary Sheet</li><li>Nomination sheet <i>· optional</i></li><li>Waterfall chart <i>· optional</i></li><li>Award Ranking Sheet <i>· optional</i></li></ul></div>
+<div class="arrow" aria-hidden="true">→</div>
+<div class="pane new"><div class="count">1<small>phone form</small></div>
+<p class="small" style="margin:10px 0 0">Criteria (yes / partly / no), comments and a short memory hook. <b>Which then automatically builds:</b></p>
+<ul class="auto"><li>Waterfall ranking and nominations</li><li>Inspire eligibility check</li><li>Award allocation and the final winners list</li><li>An AI prompt for each award script</li></ul></div>
+</div>
+<div class="roles">
+<div><h3>Judges</h3><ul><li>See only their assigned teams</li><li>Place each team in the waterfall with a few "which was stronger?" taps</li><li>Nominate from suggested teams</li><li>Draft award scripts, with an optional AI prompt</li></ul></div>
+<div><h3>Judge Advisor</h3><ul><li>Builds panels that avoid conflicts of interest</li><li>Sees which forms are still open</li><li>Reorders award lists after follow-up visits</li><li>Approves scripts and copies the final winners list into the Event Portal</li></ul></div>
+<div><h3>Automatic</h3><ul><li>Inspire eligibility and Rank Score</li><li>Allocation order and one-award-per-team rule</li><li>Flags when one team leads two awards</li><li>Pit tracker shows where teams are</li></ul></div>
+</div>
+<div class="box">
+<b>How it could connect to FIRST's systems</b>
+<ol class="small">
+<li><b>As part of the Event Portal.</b> FIRST adds these screens for in-person events, so nothing is typed twice. This would need FIRST to build or adopt it.</li>
+<li><b>As a separate app alongside FIRST's systems</b>, the way Nexus, a community-built FRC event tool, works. It could load teams and events from FIRST's public FTC Events API. Judging data isn't in that API, so the Judge Advisor would still enter feedback and winners in the Event Portal, copying from the app.</li>
+</ol>
+<p class="small" style="margin:8px 0 0">A practical path: pilot option 2 at FIRST in Michigan events, then offer it to FIRST as a model for option 1.</p>
+</div>
+<a class="btn" style="background:var(--or)" href="iterative.html">Try the Option A app</a>
+</div></section>
+
+<style>
+.flow{list-style:none;padding:0;margin:16px 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;counter-reset:f}
+.flow li{background:var(--card);border-radius:10px;padding:12px;font-size:15px}
+.flow b{display:block}
+@media(max-width:760px){.flow{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:420px){.flow{grid-template-columns:1fr}}
+.note{border-left:4px solid var(--amb);padding:6px 12px;font-size:15px;margin:12px 0}
+.puns{display:flex;flex-wrap:wrap;gap:6px}
+.puns span{background:var(--orl);border-radius:6px;padding:4px 9px;font-size:14px;font-weight:600}
+.puns i{font-style:normal;font-weight:400;color:var(--mute);font-size:12px;margin-left:4px}
+.drafts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:14px 0}
+.drafts>div{border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--bg)}
+.drafts p{margin:6px 0 0;font-size:16px}
+.drafts mark{background:none;color:var(--or);font-weight:700}
+@media(max-width:760px){.drafts{grid-template-columns:1fr}}
+#exPrompt{width:100%;min-height:340px;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);resize:vertical}
+.cbtn{min-height:44px;padding:8px 16px;border-radius:8px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);font:inherit;font-weight:600;cursor:pointer;margin-top:8px}
+.cbtn:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+</style>
+<section class="band" id="script-example" style="border-top:1px solid var(--line)"><div class="wrap">
+<h2>Example: an award script prompt</h2>
+<p>Once awards are decided, both apps turn the judges' notes into a ready-to-paste prompt for each award script. The web page assembles the prompt itself, from a fixed template plus the notes. It doesn't connect to any AI service; the judge copies the prompt into whatever AI tool their event allows, then edits the result.</p>
+<ol class="flow">
+<li><b>1 · Judges' notes</b>Criteria and comments already entered in the app</li>
+<li><b>2 · Prompt built</b>The page fills in the award, the notes and the pun rules</li>
+<li><b>3 · Any AI tool</b>The judge pastes it in and gets two drafts with name puns</li>
+<li><b>4 · Human review</b>The judge edits; the Judge Advisor approves</li>
+</ol>
+<p class="note"><b>Simulated example.</b> It uses a real team name, Team 11115 "Gluten Free", to test the name-based puns. The judging notes are invented, and this is not from a real award.</p>
+<details style="border:0;padding:0"><summary>Show the full prompt</summary>
+<textarea id="exPrompt" readonly aria-label="Example award script prompt">NOTE: This is a test. The judging notes below are simulated, not real results for this team.
+
+You are helping a volunteer judge at a FIRST Tech Challenge robotics event write a short award script. The emcee will read it aloud in a loud gym during the awards ceremony.
+
+AWARD: Connect
+WHAT THE AWARD RECOGNIZES: meaningful connections with STEM professionals and a plan to grow the team&#x27;s skills
+
+WHAT THE JUDGES SAW (from interview notes; use only these facts):
+- Professional development plan with learning goals and steps
+- Networks with STEM professionals
+- Collaborates with the engineering community
+- Judge&#x27;s shorthand note (context only; do not quote it): mentor network, CAD reviews
+- Judge comments: Students set three learning goals this season (CAD, programming, public speaking) and track them on a shared checklist. Two engineers from a local aerospace company review their CAD every other week. They hosted a workshop where four other teams learned their intake design, and they shared their code publicly so rookie teams could use it.
+
+STEP 1 · LOOK UP THE TEAM
+Search the web for FIRST Tech Challenge Team 11115 &quot;Gluten Free&quot; (for example the team page on ftc-events.firstinspires.org or ftcscout.org, and the team&#x27;s own website or social media). Note only team-level public facts: team name, mascot, robot name, school or club, town, rookie year. Never use individual students&#x27; names or personal details. If you can&#x27;t browse the web, build the clues from the team name alone and tell me so.
+
+STEP 2 · BRAINSTORM PUNS
+Before writing, list 10 puns or plays on words built from the team name (and its mascot or robot name, if any). Next to each, note which part of the name it comes from. Keep only puns that a listener who knows the team name would recognize right away. Example for a team called &quot;Robo Warriors&quot;: ARMORED UP, WAR CHEST, CHARGED INTO BATTLE, BATTLE-TESTED.
+
+STEP 3 · WRITE THE SCRIPT
+1. EVERY sentence except the final announcement must contain at least one obvious pun on the team name, written in ALL CAPS so the emcee knows to stress it. No sentence without one.
+2. Build suspense: never say the full team name, number or town before the final sentence. Single words from the name may appear in a different sense (for example &quot;FREE&quot; for a team called Gluten Free), in ALL CAPS.
+3. About 4 short sentences, easy to read aloud in a loud gym. No sentence over about 25 words.
+4. End with exactly this sentence, not in capitals: &quot;The Connect Award goes to Team 11115, Gluten Free!&quot;
+5. What the team accomplished must come from the judges&#x27; notes above, not from the web. Use the web only for name-based puns. Don&#x27;t invent numbers or quotes.
+6. Celebrate the students warmly. Do not compare them with other teams or mention rankings, scores or judging discussions.
+7. Plain words, no jargon the audience won&#x27;t know.
+
+STEP 4 · CHECK YOUR WORK
+Before answering, check each script sentence by sentence. If any sentence before the final one has no ALL-CAPS pun, rewrite it. Show the pun list, then the two scripts.
+
+Give me 2 different drafts. Keep each under 90 words.</textarea>
+<button class="cbtn" id="cpEx" type="button">Copy prompt</button> <span class="small mute" id="cpExMsg"></span>
+</details>
+
+<h3 style="margin-top:26px">What one AI tool returned</h3>
+<p class="small mute">Pasted into Google Gemini, December 2026. It first looked up the team's public page, then listed puns before writing.</p>
+<p class="small" style="margin:10px 0 4px"><b>Pun list</b></p>
+<div class="puns"><span>HALF-BAKED <i>Gluten</i></span><span>ON A ROLL <i>Gluten</i></span><span>KNEAD <i>Gluten</i></span><span>FREE <i>Free</i></span><span>AGAINST THE GRAIN <i>Gluten</i></span><span>RISE <i>Gluten</i></span><span>NO LOAFING <i>Gluten</i></span><span>EVERY LAST CRUMB <i>Gluten</i></span><span>FREE-FLOWING <i>Free</i></span><span>RAISE A TOAST <i>Gluten</i></span></div>
+<div class="drafts">
+<div><b>Draft 1</b><p>There was nothing <mark>HALF-BAKED</mark> about this team&#x27;s plan, using a shared checklist to keep three learning goals <mark>ON A ROLL</mark>. They welcomed <mark>FREE-FLOWING</mark> feedback as two local aerospace engineers helped their design skills <mark>RISE</mark> every other week. Going <mark>AGAINST THE GRAIN</mark>, they taught four teams their intake design and shared their code for <mark>FREE</mark> with rookies. The Connect Award goes to Team 11115, Gluten Free!</p></div>
+<div><b>Draft 2</b><p>With <mark>NO LOAFING</mark> around, these students tracked goals in design, programming, and public speaking to help their skills <mark>RISE</mark>. Two aerospace engineers reviewed their robot designs every other week, giving them the exact guidance they would <mark>KNEAD</mark>. They shared <mark>EVERY LAST CRUMB</mark> of their intake design at a four-team workshop and gave rookie teams <mark>FREE</mark> code. The Connect Award goes to Team 11115, Gluten Free!</p></div>
+</div>
+<p class="small mute">Every sentence before the reveal has an ALL-CAPS pun for the emcee to stress, and the accomplishments come only from the judges' notes. This is currently unedited; a judge would still edit it and read it aloud before submitting.</p>
+</div></section>
+
+<style>
+.funnel{list-style:none;padding:0;margin:20px 0;display:grid;gap:6px}
+.funnel li{background:var(--tel);border-radius:8px;padding:10px 14px;margin:0 auto;width:100%;font-size:15px}
+.funnel b{display:block;font-size:16px}
+.funnel li:nth-child(2){width:92%}.funnel li:nth-child(3){width:84%}.funnel li:nth-child(4){width:76%}.funnel li:nth-child(5){width:68%;background:var(--te);color:#fff}
+@media(max-width:600px){.funnel li{width:100%!important}}
+</style>
+<section class="band" id="version-b" style="background:var(--card)"><div class="wrap">
+<h2>Option B · Radical: a flipped interview</h2>
+<p>In Option B, teams may share their presentation script, photos of their trifold display and a few pieces of evidence a few days before the event. Judges skim it for about 3 minutes before the team arrives, so the whole interview can be conversation. Teams that don't submit anything present live as they do today.</p>
+<ol class="funnel">
+<li><b>Every team is interviewed</b>Same length for all; mostly questions.</li>
+<li><b>Each judge scores alone</b>None / Low / Mid / High against the published award criteria, hidden from the other judge until both submit.</li>
+<li><b>Only real disagreements are discussed</b>Scores two or more levels apart are flagged for a short conversation.</li>
+<li><b>The top group gets a second look</b>Shortlisted teams are pinged to a quiet spot for a follow-up talk.</li>
+<li><b>Deliberation covers the top 1–3</b>Then awards are allocated with the same rules as today.</li>
+</ol>
+<p><b>What would need approval:</b> judges reading a team's script before meeting them, and teams choosing which awards to enter. Both differ from current practice, so the best place to try Option B is a scrimmage or off-season event where nothing advances.</p>
+<p class="small mute">The rubric asks judges to score what students say in the interview, not what the packet claims, so an adult-written script can't carry a team.</p>
+<a class="btn" style="background:var(--te)" href="radical.html">Try the Option B app</a>
+</div></section>
+
+<section class="band" id="compare"><div class="wrap">
+<h2>Side by side</h2>
+<div style="overflow-x:auto"><table class="stack">
+<thead><tr><th style="width:22%"></th><th>Option A · Iterative</th><th>Option B · Radical</th></tr></thead>
+<tbody>
+<tr><td><b>Rule changes</b></td><td>None</td><td>Pre-reading scripts; opt-in awards</td></tr>
+<tr><td><b>Main benefit</b></td><td>Far less writing and copying</td><td>Longer conversations, and judges can't anchor each other's scores</td></tr>
+<tr><td><b>Main risk</b></td><td>Venue Wi-Fi, so it must work offline</td><td>Scores bunching at the top; teams tailoring answers to the rubric</td></tr>
+<tr><td><b>For teams</b></td><td>No change</td><td>An interview that's all conversation; finalists get a second talk</td></tr>
+<tr><td><b>Needs</b></td><td>Judges' phones, one laptop for the Judge Advisor</td><td>The same, plus a pit display or team phones for paging</td></tr>
+</tbody></table></div>
+</div></section>
+
+<section class="band" id="privacy" style="background:var(--card)"><div class="wrap">
+<h2>Privacy: an open process, protected data</h2>
+<p>FIRST already publishes how judging works, so the process itself doesn't need to be secret. What must stay protected is the live judging data and student information. Either app would enforce that by role.</p>
+</div></section>
+
+<style>
+.steps{list-style:none;padding:0;margin:16px 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.steps li{border-radius:10px;padding:14px;background:var(--card);font-size:15px}
+.steps b{display:block;font-family:"Barlow Condensed",Inter,sans-serif;font-size:21px;margin-bottom:2px}
+@media(max-width:860px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:480px){.steps{grid-template-columns:1fr}}
+details{border-top:1px solid var(--line);padding:14px 0}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+details ul{font-size:15px;padding-left:20px}details li{margin:5px 0}
+</style>
+<section class="band" id="rollout"><div class="wrap">
+<h2>A possible rollout</h2>
+<ol class="steps">
+<li><b>1 · Paper parity</b>Digital team form and waterfall only. Paper stays available as a fallback.</li>
+<li><b>2 · Automation</b>Eligibility checks, award allocation and the final winners list for the Event Portal.</li>
+<li><b>3 · Pit tools</b>Pit tracker and team pinging for follow-up visits.</li>
+<li><b>4 · Option B pilot</b>At a scrimmage or off-season event, alongside a paper panel for comparison.</li>
+</ol>
+<p><b>Built to be dependable:</b> it works offline when venue Wi-Fi drops, runs on judges' own phones, and deletes everything within 7 days of results being published, or right away on the Judge Advisor's command.</p>
+<p><b>Questions for leadership:</b> who owns the data; whether personal phones are acceptable; whether local judging forms can be loaded; and whether FIRST would prefer to extend the Event Portal.</p>
+
+</div></section>
+
+<style>
+#sources li{margin:6px 0;font-size:15px}
+#sources a{color:var(--tet)}
+footer{padding:22px max(5vw,16px);font-size:14px;color:var(--mute);border-top:1px solid var(--line)}
+</style>
+<section class="band" id="sources" style="background:var(--card)"><div class="wrap">
+<h2>Sources</h2>
+<ul>
+<li><a href="https://ftc-resources.firstinspires.org/ftc/event/judging-guide">FTC Judging Process Guide</a>: panels, interview length, nominations, Inspire eligibility, allocation, forms, confidentiality</li>
+<li><a href="https://ftc-resources.firstinspires.org/ftc/event/judge-ja">FTC Event Portal Judge and Judge Advisor Guide</a>: online panels, notes, deliberation room, award entry, 7-day deletion</li>
+<li><a href="https://ftc-resources.firstinspires.org/ftc/game/manual-06">FTC Competition Manual, Section 6: Awards</a>: award criteria and portfolio rules</li>
+<li><a href="https://docs.google.com/document/d/1LtNmnZJ1NUb85ufcNA5GydCU05ptToo_VmoLS4roLgc/pub">FIRST in Michigan FTC Event Information for Teams</a>: middle school teams, 15-minute judging sessions</li>
+<li><a href="https://ftc-events.firstinspires.org/services/API">FTC Events API</a> and <a href="https://frc-events.firstinspires.org/services/api/terms">FIRST API terms of use</a></li>
+<li><a href="https://guides.frc.nexus">Nexus volunteer guides</a>: an example of a volunteer-built event tool</li>
+<li><a href="https://www.reddit.com/r/FTC/comments/1i5cqz9/">r/FTC discussion of feedback forms and awards</a>: one example of how families experience feedback</li>
+</ul>
+</div></section>
+<footer><div class="wrap">Concept draft by a FIRST in Michigan volunteer. Not affiliated with or endorsed by FIRST. FIRST®, FIRST® Tech Challenge and FIRST® Robotics Competition are registered trademarks of FIRST. <a href="index.html">Back to the summary</a></div></footer>
+<script>
+{const b=document.getElementById('cpEx');if(b)b.addEventListener('click',()=>{const t=document.getElementById('exPrompt'),m=document.getElementById('cpExMsg');const fail=()=>{t.select();m.textContent='Selected; copy it manually'};try{navigator.clipboard.writeText(t.value).then(()=>m.textContent='Copied',fail)}catch(e){fail()}})}
+</script>
+</body>
+</html>

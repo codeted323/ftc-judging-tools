@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Option A Judging App</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool for volunteers at a loud event, phone first
+   IDEA the judge's clipboard turned into an app: ruled rows, team numbers big, status chips
+   PICTURE the working screen itself (team form, waterfall, award lists)
+   COLOUR white sheet, near-black ink, safety orange for actions and Option A, red for problems, teal for "done"
+   TYPE Barlow Condensed for numbers and headings, Inter for text
+   LAYOUT sticky app bar with role tabs; one column on phone, two on laptop */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141414);--ink:light-dark(#161616,#ececec);--mute:light-dark(#5b5b5b,#a9a9a9);--line:light-dark(#dedede,#333);--card:light-dark(#f6f5f2,#1e1e1e);--or:#e8650f;--orl:light-dark(#fde6d6,#3a2414);--ok:light-dark(#0b6e75,#3fb7bf);--red:light-dark(#b3261e,#ff7b72);--amb:light-dark(#8a5a00,#f0b84a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Inter,sans-serif;line-height:1.1;margin:0 0 .4em;letter-spacing:-.01em}
+h1{font-size:clamp(32px,6vw,44px)}h2{font-size:28px}h3{font-size:21px}
+p{margin:0 0 .7em;max-width:70ch}
+button,select,input,textarea{font:inherit;font-size:16px;color:var(--ink)}
+button{min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+button:hover{border-color:var(--ink)}
+button.on,button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.act{background:var(--or);color:#fff;border-color:var(--or);font-weight:600}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.chip{min-height:40px;font-size:14px;padding:6px 11px}
+select,input[type=text],input[type=time],input[type=number],textarea{min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);width:100%}
+textarea{min-height:110px;resize:vertical}
+label{font-size:14px;font-weight:600}
+.fld{display:grid;gap:4px;margin:10px 0}
+.hint{font-size:13px;color:var(--mute);font-weight:400}
+.mute{color:var(--mute)}.small{font-size:14px}
+.ok{color:var(--ok);font-weight:600}.bad{color:var(--red);font-weight:600}.warn{color:var(--amb);font-weight:600}
+.card{background:var(--card);border-radius:12px;padding:14px;margin:12px 0}
+.lr{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 12px;padding:9px 0;border-bottom:1px solid var(--line)}
+.lr>.t{flex:1 1 200px}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+.num{font-family:"Barlow Condensed",Inter,sans-serif;font-weight:700;font-size:22px;font-variant-numeric:tabular-nums}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+@media(max-width:760px){.g2{grid-template-columns:1fr}}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:13px;color:var(--mute);font-weight:600}
+.r{text-align:right;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+.chk{margin:6px 0;padding-left:20px}.chk li{margin:3px 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:3px solid var(--or)}
+.bar .in{max-width:1100px;margin:0 auto;padding:8px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.home{font-size:14px;font-weight:600;color:var(--ink);text-decoration:none;padding:10px 4px;white-space:nowrap}
+.home:hover{text-decoration:underline}
+.home{order:0;margin-right:auto}
+#switchBtn{order:1}
+.tabs{order:3}
+@media(min-width:900px){.home{order:0!important;margin-right:0!important}.brand{order:1!important;flex-basis:auto!important;margin-right:auto!important}#switchBtn{order:2!important}}
+.brand{order:2;flex-basis:100%;font-family:"Barlow Condensed",Inter,sans-serif;font-weight:700;font-size:22px;margin-right:auto}
+.brand small{font-family:Inter,sans-serif;font-size:12px;font-weight:600;background:var(--orl);color:var(--ink);padding:2px 7px;border-radius:4px;margin-left:6px;vertical-align:3px}
+.tabs{display:flex;gap:2px;overflow-x:auto;width:100%;padding-bottom:2px}
+.tabs button{flex:none;border:0;border-radius:6px;font-weight:600;min-height:40px;padding:8px 7px;font-size:14.5px}
+.tabs button.on{background:var(--or);color:#fff}
+main{max-width:1100px;margin:0 auto;padding:16px 16px 60px}
+.modal{position:fixed;inset:0;background:rgb(0 0 0/.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
+.modal.show{display:flex}
+.modal .box{background:var(--bg);border-radius:14px;padding:18px;max-width:420px;width:100%}
+</style>
+<header class="bar"><div class="in">
+<a class="home" href="index.html">← Summary</a>
+<div class="brand">Option A · Iterative <small id="modeTag">Sample event</small></div>
+<button class="chip" id="switchBtn" title="Back to the start screen">Reset</button>
+<nav class="tabs" id="tabs" aria-label="Sections"></nav>
+</div></header>
+<main id="main"></main>
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="box" id="modalBox"></div></div>
+
+<style>
+.start{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
+.start button{text-align:left;padding:18px;min-height:150px;border-radius:14px;display:block;width:100%}
+.start button b{display:block;font-family:"Barlow Condensed",Inter,sans-serif;font-size:26px;margin-bottom:6px}
+@media(max-width:640px){.start{grid-template-columns:1fr}}
+.crit{padding:10px 0;border-bottom:1px solid var(--line)}
+.crit .q{font-weight:600;margin-bottom:6px}
+.tag{font-size:12px;font-weight:700;margin-right:6px}
+.req{color:var(--or)}.enc{color:var(--mute)}
+.awc{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px}
+.awc button{flex:none}
+.wf{list-style:none;margin:0;padding:0;counter-reset:w}
+.wf li{display:grid;grid-template-columns:30px 62px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 6px;border-bottom:1px solid var(--line)}
+.wf li::before{counter-increment:w;content:counter(w);font-family:"Barlow Condensed",Inter,sans-serif;font-weight:700;font-size:20px;text-align:right}
+.wf li.z1{background:var(--orl)}.wf li.z2{background:color-mix(in srgb,var(--orl) 45%,transparent)}
+.wf li.new{outline:2px solid var(--or);outline-offset:-2px}
+.wf .mv{display:flex;gap:2px}.wf .mv button{min-height:36px;min-width:36px;padding:2px 6px}
+.vs{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:stretch;margin:10px 0}
+.vs .side{background:var(--bg);border-radius:10px;padding:10px;border:1px solid var(--line)}
+.vs .mid{align-self:center;font-weight:700}
+.cmp{border:2px solid var(--or);border-radius:12px;padding:14px;margin:12px 0;background:var(--card)}
+.status{font-size:13px;font-weight:600;white-space:nowrap}
+</style>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sent=s=>s.endsWith('.')?s+' ':s+'. ';
+const KEY='iterative-judging-v1';
+
+const AW=[
+ {k:'Think',cat:'Think',port:true,req:['Portfolio shows at least one engineering topic (process, lessons learned, trade-offs, math)'],enc:['Portfolio is easy to read and find things in']},
+ {k:'Connect',cat:'TA',port:false,req:['Professional development plan with learning goals and steps'],enc:['Networks with STEM professionals','Collaborates with the engineering community']},
+ {k:'Reach',cat:'TA',port:false,req:['Planned outreach: objectives, strategy, community growth','Recruits new teams, coaches, mentors or volunteers'],enc:['Ambassador or public communication','Creative media and promotion']},
+ {k:'Sustain',cat:'TA',port:false,req:['Sustainability plan: financial, season planning and/or long-term','Measures and tracks progress toward that plan'],enc:['Defined roles and an intentional leader pipeline','Identifies risks and adapts plans']},
+ {k:'Innovate',cat:'MCI',port:false,req:['Evidence of how the design was developed','Creative or unique design','Stable and reliable most of the time'],enc:['Explains how design risks were reduced']},
+ {k:'Control',cat:'MCI',port:true,req:['Portfolio lists control components, what each solves and how','Uses external feedback to improve performance'],enc:['Consistent operation','Explains reliability and lessons learned']},
+ {k:'Design',cat:'MCI',port:false,req:['Robot is elegant, efficient and/or practical to maintain','Whole robot or its design process considered, not one part'],enc:['Stands out in form and function','Explains the reasoning behind choices']}];
+const AWK=AW.map(a=>a.k);
+const CATN={Think:'Engineering portfolio',TA:'Team Attributes',MCI:'Machine, Creativity & Innovation'};
+const DESC={Think:'a clear, organized portfolio that records the team\'s engineering journey this season',Connect:'meaningful connections with STEM professionals and a plan to grow the team\'s skills',Reach:'planned outreach that brings new people into FIRST',Sustain:'the leadership, resources and organization to keep the team going and growing in future seasons',Innovate:'a creative, original robot design, developed through real engineering work',Control:'creative use of sensors and software to solve game challenges',Design:'industrial design that balances form, function and appearance across the whole robot',Inspire:'the top overall award: a role model team that excels across engineering, team attributes and the portfolio, and embodies FIRST Core Values',"Judges' Choice":'a unique effort, performance or team dynamic that fits no other award'};
+
+let S=null, ui={tab:'judge',team:null,award:'Think',cmp:null,placed:null,msg:''};
+const save=()=>{if(S&&S.mode==='blank'){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}};
+const load=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}};
+
+/* ---------- parsing & building ---------- */
+function parseTeams(txt){return txt.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^(\d{1,6})\s*[,\-–:]?\s*(.*)$/);return m?{n:+m[1],name:m[2]||'',st:'pit'}:null}).filter(Boolean)}
+function parseJudges(txt){return txt.split('\n').map(l=>l.trim()).filter(Boolean).map((l,i)=>{const p=l.split(',').map(x=>x.trim());const pref=/^mci$/i.test(p[1]||'')?'MCI':/^ta$/i.test(p[1]||'')?'TA':'Any';const conf=(p.slice(2).join(' ').match(/\d{1,6}/g)||[]).map(Number);return {id:'j'+(i+1),name:p[0],pref,conf}})}
+function buildPanels(){
+  const js=[...S.judges];const ta=js.filter(j=>j.pref==='TA'),mci=js.filter(j=>j.pref==='MCI'),any=js.filter(j=>j.pref==='Any');
+  const order=[];while(ta.length||mci.length||any.length){for(const q of [ta,mci,any]){if(q.length)order.push(q.shift())}}
+  const np=Math.max(1,Math.floor(order.length/2));const panels=Array.from({length:np},(_,i)=>({id:'p'+(i+1),judges:[],teams:[]}));
+  order.forEach((j,i)=>panels[i<np*2?i%np:np-1].judges.push(j.id));
+  const warn=[];
+  for(const t of S.teams){
+    const ok=panels.filter(p=>!p.judges.some(id=>S.judges.find(j=>j.id===id).conf.includes(t.n)));
+    const pool=ok.length?ok:panels;if(!ok.length)warn.push(`Team ${t.n} conflicts with every panel; the JA should watch for bias.`);
+    pool.sort((a,b)=>a.teams.length-b.teams.length)[0].teams.push(t.n);
+  }
+  S.panels=panels.sort((a,b)=>a.id.localeCompare(b.id,undefined,{numeric:true}));S.warn=warn;S.forms={};S.wf={};S.lists=Object.fromEntries(AWK.map(k=>[k,[]]));S.noms={};S.alloc=null;S.jc=null;
+}
+const slotTime=i=>{const [h,m]=S.event.start.split(':').map(Number);const t=h*60+m+i*(S.event.slot+S.event.gap);const H=Math.floor(t/60),M=t%60;return `${H>12?H-12:H}:${String(M).padStart(2,'0')}${H<12?' am':' pm'}`};
+const team=n=>S.teams.find(t=>t.n===n)||{n,name:''};
+const judge=id=>S.judges.find(j=>j.id===id);
+const panelOf=jid=>S.panels.find(p=>p.judges.includes(jid));
+const panelOfTeam=n=>S.panels.find(p=>p.teams.includes(n));
+const fkey=(p,n)=>p+'|'+n;
+const form=(p,n)=>S.forms[fkey(p,n)]||(S.forms[fkey(p,n)]={ans:{},hook:'',note:'',closed:false});
+const reqStatus=(f,a)=>{const v=a.req.map((_,i)=>f.ans[a.k+'r'+i]);if(v.some(x=>x==='No'))return 'no';if(v.every(x=>x==='Yes'||x==='Partly'))return 'met';return 'open'};
+
+/* ---------- sample event ---------- */
+function sample(){
+  const names=['Circuit Otters','Iron Pines','Lakeshore Ratchets','Torque Turtles','Byte Bandits','Copper Comets','Sprocket Foxes','Northwind Nodes','Bolt Brigade','Maple Mechs','Quantum Squirrels','Fuse Box','Rust Belt Rovers','Pixel Pistons','Gearwood','Static Shock','Thumb Drive','Cedar Circuits'];
+  const nums=[30112,30245,30388,30417,30562,30690,30734,30871,30903,31026,31158,31247,31390,31455,31502,31618,31744,31809];
+  S={mode:'sample',event:{name:'Sample Qualifier (invented)',start:'07:30',slot:15,gap:10},
+    teams:nums.map((n,i)=>({n,name:names[i],st:['pit','pit','queue','pit','field','pit'][i%6]})),
+    judges:parseJudges('Ana R., TA\nBen K., MCI\nCarla M., TA, 31618\nDev P., MCI\nErin S., Any\nFrank T., MCI, 30562'),me:'j1',visited:{}};
+  buildPanels();
+  let seed=13;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+  const hooks=['swerve + sponsor ladder','5-yr budget, binder','library outreach series','shy, strong code','new team, big energy','3D-printed intake','recruited 2 new teams','PID tuning on whiteboard','great trifold, weak robot','student treasurer','mentor network','sensor fusion demo','rookie, eager','reliable but plain','camera alignment','team handbook','field-day outreach','clean wiring'];
+  S.panels.forEach((p,pi)=>{
+    const done=pi===0?p.teams.slice(0,4):p.teams;
+    const scored=done.map(n=>{const f=form(p.id,n);let sc=0;AW.forEach(a=>{[...a.req.map((_,i)=>'r'+i),...a.enc.map((_,i)=>'e'+i)].forEach(k=>{const r=rnd();const v=r>.62?'Yes':r>.3?'Partly':'No';f.ans[a.k+k]=v;sc+=v==='Yes'?2:v==='Partly'?1:0})});
+      f.hook=hooks[nums.indexOf(n)];f.closed=true;return {n,sc}});
+    S.wf[p.id]=scored.sort((a,b)=>b.sc-a.sc).map(x=>x.n);
+  });
+  // award lists: each finished panel nominates its 2 strongest teams per award (by that award's answers)
+  const val=v=>v==='Yes'?2:v==='Partly'?1:0;
+  AW.forEach(a=>{const keys=[...a.req.map((_,i)=>'r'+i),...a.enc.map((_,i)=>'e'+i)];const cand=[];
+    S.panels.slice(1).forEach(p=>{p.teams.map(n=>({n,f:form(p.id,n)})).filter(x=>reqStatus(x.f,a)==='met').map(x=>({n:x.n,s:keys.reduce((s,k)=>s+val(x.f.ans[a.k+k]),0)+rnd()})).sort((x,y)=>y.s-x.s).slice(0,2).forEach(x=>cand.push(x))});
+    S.lists[a.k]=cand.sort((x,y)=>y.s-x.s).map(x=>x.n);S.lists[a.k].forEach(n=>S.noms[a.k+'|'+n]=true)});
+  S.teams.slice(0,4).forEach(t=>S.visited[t.n]=true);
+}
+function blank(){S={mode:'blank',event:{name:'',start:'07:30',slot:15,gap:10},teams:[],judges:[],panels:[],forms:{},wf:{},lists:Object.fromEntries(AWK.map(k=>[k,[]])),noms:{},me:null,visited:{},warn:[]};}
+
+/* ---------- views ---------- */
+const TABS=[['setup','Setup'],['judge','Judge'],['ja','Advisor'],['pits','Pits'],['scripts','Scripts'],['data','Data']];
+function render(){
+  if(!S){$('#tabs').innerHTML='';$('#modeTag').hidden=true;$('#switchBtn').hidden=true;$('#main').innerHTML=vStart();return}
+  $('#switchBtn').hidden=false;$('#modeTag').hidden=false;
+  $('#modeTag').textContent=S.mode==='sample'?'Sample event':(S.event.name||'Blank event');
+  $('#tabs').innerHTML=TABS.map(([k,l])=>`<button data-tab="${k}" class="${ui.tab===k?'on':''}">${l}</button>`).join('');
+  $('#main').innerHTML=({setup:vSetup,judge:vJudge,ja:vJA,pits:vPits,scripts:vScripts,data:vData})[ui.tab]();
+  save();
+}
+function vStart(){return `<h1>Iterative judging, on your phone</h1>
+<p>The current FTC judging process with no paper: team forms, the waterfall, award lists, Inspire candidates and award allocation. Everything stays on this device.</p>
+${(()=>{const x=load();return x&&x.panels?`<div class="start" style="grid-template-columns:1fr;margin-bottom:0"><button data-start="resume" style="min-height:0"><b>Continue your event</b><span class="small">${esc(x.event.name||"Untitled event")} · ${x.teams.length} teams · saved on this device</span></button></div>`:""})()}
+<div class="start"><button data-start="sample"><b>Explore a sample event</b><span class="small">18 invented teams, 6 judges, 3 panels, mid-morning. Two panels are done and one is still interviewing.</span></button>
+<button data-start="blank"><b>Start a blank event</b><span class="small">Paste your team list and judges, build panels and a schedule, then judge for real.</span></button></div>
+<p class="small mute" style="margin-top:16px">Prototype: one device plays every role. A real version would sync judges' phones through the FIRST Event Portal or a shared server. Not affiliated with FIRST.</p>`}
+
+function vSetup(){
+  const e=S.event;
+  return `<h2>Event setup</h2><p class="small mute">Judge Advisor only. Changing teams or judges rebuilds panels and clears forms.</p>
+  <div class="g2"><div>
+  <div class="fld"><label for="evName">Event name</label><input type="text" id="evName" value="${esc(e.name)}"></div>
+  <div class="g2" style="gap:10px"><div class="fld"><label for="evStart">First interview</label><input type="time" id="evStart" value="${esc(e.start)}"></div>
+  <div class="fld"><label for="evSlot">Interview minutes</label><input type="number" id="evSlot" min="10" max="30" value="${e.slot}"></div></div>
+  <div class="fld"><label for="evGap">Minutes between interviews <span class="hint">for paperwork</span></label><input type="number" id="evGap" min="5" max="30" value="${e.gap}"></div>
+  <div class="fld"><label for="evTeams">Teams <span class="hint">one per line: number, name</span></label><textarea id="evTeams" placeholder="12345 Robo Raccoons">${esc(S.teams.map(t=>`${t.n} ${t.name}`).join('\n'))}</textarea></div>
+  <div class="fld"><label for="evJudges">Judges <span class="hint">name, TA / MCI / Any, conflict team numbers</span></label><textarea id="evJudges" placeholder="Pat L., TA, 12345">${esc(S.judges.map(j=>[j.name,j.pref,...j.conf].join(', ')).join('\n'))}</textarea></div>
+  <div class="btns"><button class="act" id="applySetup">Save and build panels</button></div>
+  ${ui.msg?`<p class="small warn" style="margin-top:8px">${esc(ui.msg)}</p>`:''}
+  </div><div>
+  <h3>Panels and schedule</h3>
+  ${S.panels.length?S.panels.map((p,i)=>`<div class="card"><b>Panel ${i+1}</b> · ${p.judges.map(id=>esc(judge(id).name)+' <span class="hint">('+judge(id).pref+')</span>').join(', ')}
+   <table><tbody>${p.teams.map((n,k)=>`<tr><td class="r" style="width:80px;white-space:nowrap">${slotTime(k)}</td><td><b>${n}</b> ${esc(team(n).name)}</td></tr>`).join('')}</tbody></table></div>`).join(''):'<p class="mute">Add teams and judges, then build panels.</p>'}
+  ${(S.warn||[]).map(w=>`<p class="small warn">${esc(w)}</p>`).join('')}
+  ${S.panels.length?`<p class="small mute">FTC asks for at least 2 judges per 6 teams and no more than about 8 teams per panel. ${S.panels.some(p=>p.teams.length>8)?'<span class="bad">A panel has more than 8 teams; add judges.</span>':''}</p>`:''}
+  </div></div>`;
+}
+
+function vJudge(){
+  if(!S.panels.length)return `<h2>Judge</h2><p>No panels yet. Go to <b>Setup</b> first.</p>`;
+  const p=panelOf(S.me);
+  const pick=`<div class="fld" style="max-width:360px"><label for="meSel">I am</label><select id="meSel"><option value="">Choose your name</option>${S.judges.map(j=>`<option value="${j.id}" ${j.id===S.me?'selected':''}>${esc(j.name)}</option>`).join('')}</select></div>`;
+  if(!p)return `<h2>Judge</h2>${pick}`;
+  const pi=S.panels.indexOf(p)+1, wf=S.wf[p.id]||[];
+  if(ui.team&&p.teams.includes(ui.team))return pick+vForm(p);
+  const done=p.teams.filter(n=>form(p.id,n).closed).length;
+  return `${pick}<h2>Panel ${pi} · ${done} of ${p.teams.length} closed</h2>
+  <p class="small mute">With ${sent(p.judges.filter(id=>id!==S.me).map(id=>esc(judge(id).name)).join(', ')||'no one')}The panel shares one form per team.</p>
+  <div class="g2"><div><h3>Your teams</h3>
+  ${p.teams.map((n,k)=>{const f=form(p.id,n);return `<div class="lr"><span class="t"><span class="num">${n}</span> ${esc(team(n).name)}<br><span class="small mute">${slotTime(k)}</span> · <span class="status ${f.closed?'ok':Object.keys(f.ans).length?'warn':'mute'}">${f.closed?'Closed ✓':Object.keys(f.ans).length?'In progress':'Not started'}</span></span><button class="chip ${f.closed?'':'act'}" data-open="${n}">${f.closed?'Review':'Open form'}</button></div>`}).join('')}
+  </div><div>${vWaterfall(p,wf)}</div></div>
+  ${vNoms(p)}`;
+}
+function vWaterfall(p,wf){
+  return `<h3>Waterfall · ${wf.length} placed</h3>
+  <p class="small mute" style="margin:0 0 6px">Dark band: top 3, order matters. Light band: next 3. Below that, order barely matters. Use the arrows to correct a placement.</p>
+  ${wf.length?`<ol class="wf">${wf.map((n,i)=>`<li class="${i<3?'z1':i<6?'z2':''} ${n===ui.placed?'new':''}"><span class="num" style="font-size:19px">${n}</span><span class="small">${esc(form(p.id,n).hook)}</span><span class="mv"><button data-mv="${n}" data-d="-1" aria-label="Move ${n} up" ${i===0?'disabled':''}>↑</button><button data-mv="${n}" data-d="1" aria-label="Move ${n} down" ${i===wf.length-1?'disabled':''}>↓</button></span></li>`).join('')}</ol>`:'<p class="mute small">Empty. Close your first team form to start it.</p>'}`;
+}
+function vNoms(p){
+  const wf=S.wf[p.id]||[];if(!wf.length)return '';
+  return `<h3 style="margin-top:22px">Nominate for awards</h3><p class="small mute">Suggested: closed teams that meet every required criterion, in waterfall order. Panels usually nominate their top 2 per award.</p>
+  <div class="g2">${AW.map(a=>{const sug=wf.filter(n=>reqStatus(form(p.id,n),a)==='met');
+   return `<div class="card" style="margin:0"><h3 style="margin:0">${a.k}</h3><span class="hint">${a.cat==='Think'?'Engineering portfolio, required':CATN[a.cat]+(a.port?' · portfolio required':'')}</span>
+   ${sug.length?sug.map(n=>{const on=!!S.noms[a.k+'|'+n];return `<div class="lr"><span class="t"><b>${n}</b> <span class="small">${esc(form(p.id,n).hook)}</span></span><button class="chip ${on?'on':''}" data-nom="${a.k}|${n}" aria-pressed="${on}">${on?'✓ Nominated':'Nominate'}</button></div>`}).join(''):'<p class="small mute" style="margin:8px 0 0">No team meets the required criteria yet.</p>'}</div>`}).join('')}</div>`;
+}
+function vForm(p){
+  const n=ui.team,f=form(p.id,n),a=AW.find(x=>x.k===ui.award),k=p.teams.indexOf(n);
+  const row=(c,i,kind)=>{const key=a.k+kind+i,v=f.ans[key];return `<div class="crit"><div class="q"><span class="tag ${kind==='r'?'req':'enc'}">${kind==='r'?'REQUIRED':'Encouraged'}</span>${esc(c)}</div><div class="btns" role="group" aria-label="${esc(c)}">${['Yes','Partly','No'].map(o=>`<button class="chip ${v===o?'on':''}" data-ans="${key}" data-v="${o}">${o}</button>`).join('')}</div></div>`};
+  const rs=reqStatus(f,a), answered=AW.filter(x=>x.req.every((_,i)=>f.ans[x.k+'r'+i]));
+  let cmp='';
+  if(ui.cmp){const wf=S.wf[p.id],mid=wf[ui.cmp.mid];
+    cmp=`<div class="cmp" id="cmpBox"><h3>Place ${n} in your waterfall</h3><p class="small" style="margin:0">Comparison ${ui.cmp.k}. Overall, which team was stronger?</p>
+    <div class="vs"><div class="side"><div class="num">${n}</div><div class="small">${esc(f.hook)}</div></div><div class="mid">vs</div><div class="side"><div class="num">${mid}</div><div class="small">${esc(form(p.id,mid).hook)}</div></div></div>
+    <div class="btns"><button class="act" data-c="new">${n} was stronger</button><button class="pri" data-c="old">${mid} was stronger</button><button data-c="cancel">Cancel</button></div></div>`}
+  return `<div class="btns" style="margin:4px 0 10px"><button data-back>← All teams</button></div>
+  <h2><span class="num" style="font-size:34px">${n}</span> ${esc(team(n).name)}</h2>
+  <p class="small mute">${slotTime(k)} · Panel ${S.panels.indexOf(p)+1} · ${f.closed?'<span class="ok">Closed</span>':'Open'}</p>
+  ${cmp}
+  <h3>1 · Criteria by award</h3>
+  <div class="awc" role="tablist">${AW.map(x=>{const done=x.req.every((_,i)=>f.ans[x.k+'r'+i]);return `<button class="chip ${x.k===a.k?'on':''}" data-aw="${x.k}">${done?'✓ ':''}${x.k}</button>`}).join('')}</div>
+  <p class="small mute" style="margin:0">${a.cat==='Think'?'Engineering portfolio, required':CATN[a.cat]+' · '+(a.port?'portfolio required':'no portfolio required')} · ${answered.length} of ${AW.length} awards answered</p>
+  ${a.req.map((c,i)=>row(c,i,'r')).join('')}${a.enc.map((c,i)=>row(c,i,'e')).join('')}
+  <p class="small" style="margin:8px 0">${rs==='no'?`<span class="bad">A required criterion is "No", so not eligible for ${a.k}.</span>`:rs==='met'?`<span class="ok">Required criteria met: ${a.k} candidate.</span>`:'<span class="mute">Answer the required criteria for this award.</span>'}</p>
+  <h3 style="margin-top:16px">2 · Memory hook and comments</h3>
+  <div class="fld"><label for="fHook">Memory hook <span class="hint">2–5 words you'll recognise later</span></label><input type="text" id="fHook" maxlength="40" value="${esc(f.hook)}" placeholder="e.g. student treasurer, swerve"></div>
+  <div class="fld"><label for="fNote">Comments <span class="hint">for your panel and the feedback form; never shared with the team as-is</span></label><textarea id="fNote">${esc(f.note)}</textarea></div>
+  <h3 style="margin-top:16px">3 · Close</h3>
+  ${f.closed?'<p class="small ok">Closed and placed in the waterfall. You can still edit answers and comments.</p>':`<div class="btns"><button class="act" data-close ${f.hook.trim()?'':'disabled'}>Close and place in waterfall</button></div>${f.hook.trim()?'':'<p class="small mute" id="hookHint" style="margin-top:6px">Add a memory hook first. It is how you will recognise this team later.</p>'}`}`;
+}
+
+function inspire(){
+  const L=S.lists,cat=k=>AW.find(a=>a.k===k).cat;
+  const on=(n,c)=>AWK.some(k=>cat(k)===c&&L[k].includes(n));
+  const best=(n,c)=>Math.min(...AWK.filter(k=>cat(k)===c).map(k=>L[k].indexOf(n)).filter(i=>i>=0).map(i=>i+1));
+  const all=[...new Set(AWK.flatMap(k=>L[k]))];
+  const elig=all.filter(n=>L.Think.includes(n)&&on(n,'TA')&&on(n,'MCI'));
+  const near=all.filter(n=>!elig.includes(n)&&[L.Think.includes(n),on(n,'TA'),on(n,'MCI')].filter(Boolean).length===2);
+  return {list:elig.map(n=>({n,score:(L.Think.indexOf(n)+1)+best(n,'TA')+best(n,'MCI'),count:AWK.filter(k=>L[k].includes(n)).length})).sort((a,b)=>a.score-b.score||b.count-a.count),near,on};
+}
+function allocate(){
+  const used=new Set(),out=[];const ins=inspire().list;
+  ins.slice(0,3).forEach((r,i)=>{used.add(r.n);out.push({a:`Inspire ${['1st','2nd','3rd'][i]}`,t:r.n})});
+  if(ins.length<3)out.push({a:ins.length?`Inspire ${['2nd','3rd'][ins.length-1]}${ins.length===1?'–3rd':''}`:'Inspire',t:null,f:`Only ${ins.length} eligible Inspire candidate${ins.length===1?'':'s'}.`});
+  for(const place of ['1st','2nd'])for(const k of AWK){const l=S.lists[k];const t=l.find(n=>!used.has(n));let f='';
+    if(t){const o=AWK.filter(k2=>k2!==k&&S.lists[k2].find(n=>!used.has(n))===t&&S.lists[k2].indexOf(t)<l.indexOf(t));if(o.length)f=`Ranked higher on ${o.join(', ')}. Judges decide which award it gets.`;used.add(t)}
+    out.push({a:`${k} ${place}`,t,f})}
+  return out;
+}
+function vJA(){
+  if(!S.panels.length)return `<h2>Advisor</h2><p>No panels yet. Go to <b>Setup</b> first.</p>`;
+  const ins=inspire(),allT=S.teams.map(t=>t.n);
+  const prog=S.panels.map((p,i)=>{const d=p.teams.filter(n=>form(p.id,n).closed).length;const nm=AWK.filter(k=>S.lists[k].some(n=>p.teams.includes(n))).length;return `<tr><td>Panel ${i+1}</td><td class="r">${d}/${p.teams.length}</td><td class="r">${nm}/${AWK.length}</td><td>${d===p.teams.length?'<span class="ok">Done</span>':'<span class="warn">Interviewing</span>'}</td></tr>`}).join('');
+  const rec=S.alloc?S.alloc.filter(r=>r.t).map(r=>`${r.a}: ${r.t} ${team(r.t).name}`).concat(S.jc?[`Judges' Choice: ${S.jc} ${team(S.jc).name}`]:[]).join('\n'):'';
+  return `<h2>Judge Advisor</h2>
+  <div class="g2"><div><h3>Progress</h3><table><thead><tr><th>Panel</th><th class="r">Forms</th><th class="r">Awards nominated</th><th></th></tr></thead><tbody>${prog}</tbody></table></div>
+  <div><h3>Inspire candidates</h3><p class="small mute">Must be on the Think list plus at least one TA and one MCI list. Rank Score: best Think + best TA + best MCI rank, lower is better. These guide discussion; they don't decide it.</p>
+  ${ins.list.length?`<table><thead><tr><th>Team</th><th class="r">Rank Score</th><th class="r">Lists</th></tr></thead><tbody>${ins.list.map(r=>`<tr><td><b>${r.n}</b> ${esc(team(r.n).name)}</td><td class="r">${r.score}</td><td class="r">${r.count}</td></tr>`).join('')}</tbody></table>`:'<p class="mute small">None yet.</p>'}
+  ${ins.near.length?`<p class="small"><span class="warn">One list short:</span> ${ins.near.map(n=>`${n} (missing ${!S.lists.Think.includes(n)?'Think':!ins.on(n,'TA')?'TA':'MCI'})`).join(', ')}</p>`:''}</div></div>
+  <h3 style="margin-top:20px">Award lists</h3><p class="small mute">Award panels rank these after follow-up visits. Fewer than 3 names is flagged as thin.</p>
+  <div class="g2">${AW.map(a=>{const l=S.lists[a.k];return `<div class="card" style="margin:0"><h3 style="margin:0">${a.k}</h3><span class="hint">${CATN[a.cat]}</span> ${l.length<3?'<span class="small warn">· thin list</span>':''}
+   <ol class="wf">${l.map((n,i)=>`<li class="${i<1?'z1':''}"><span class="num" style="font-size:19px">${n}</span><span class="small">${esc(team(n).name)}</span><span class="mv"><button data-lmv="${a.k}|${n}" data-d="-1" aria-label="Move up" ${i===0?'disabled':''}>↑</button><button data-lmv="${a.k}|${n}" data-d="1" aria-label="Move down" ${i===l.length-1?'disabled':''}>↓</button><button data-lrm="${a.k}|${n}" aria-label="Remove ${n}">✕</button></span></li>`).join('')}</ol>
+   <div class="fld" style="margin-bottom:0"><label for="add-${a.k}">Add a team</label><select id="add-${a.k}" data-ladd="${a.k}"><option value="">Choose…</option>${allT.filter(n=>!l.includes(n)).map(n=>`<option value="${n}">${n} ${esc(team(n).name)}</option>`).join('')}</select></div></div>`}).join('')}</div>
+  <h3 style="margin-top:20px">Allocate awards</h3><p class="small mute">Order: Inspire 1st–3rd, then 1st place for each award, then 2nd. Each team can be named only once. Clashes are flagged for discussion, not decided for you.</p>
+  <div class="btns"><button class="act" id="runAlloc">${S.alloc?'Re-run allocation':'Run allocation'}</button></div>
+  ${S.alloc?`<div class="card"><table><tbody>${S.alloc.map(r=>`<tr><td style="width:40%"><b>${esc(r.a)}</b></td><td>${r.t?`${r.t} ${esc(team(r.t).name)}`:'<span class="bad">No nominee left: add to the list</span>'}${r.f?`<div class="small warn">${esc(r.f)}</div>`:''}</td></tr>`).join('')}
+   <tr><td><b>Judges' Choice</b> <span class="hint">optional</span></td><td><select id="jcSel" aria-label="Judges' Choice"><option value="">None</option>${allT.filter(n=>!S.alloc.some(r=>r.t===n)).map(n=>`<option value="${n}" ${S.jc===n?'selected':''}>${n} ${esc(team(n).name)}</option>`).join('')}</select></td></tr></tbody></table></div>
+   <h3>Final winners list</h3><p class="small mute">Copy this into the Event Portal's Awards Manager, so no team number is copied by hand.</p>
+   <textarea id="recTxt" readonly style="min-height:160px">${esc(rec)}</textarea><div class="btns" style="margin-top:6px"><button id="copyRec">Copy winners list</button><span class="small mute" id="copyMsg" style="align-self:center"></span></div>
+   <h3 style="margin-top:18px">Award scripts</h3><p class="small mute">Next, the interviewing judges write a short script for each winner, with an optional AI prompt to help.</p><button class="act" data-tab="scripts">Write award scripts →</button>`:''}`;
+}
+function vPits(){
+  const onList=new Set(AWK.flatMap(k=>S.lists[k]));
+  const ST={pit:'In pit',queue:'Queuing',field:'On field',away:'Away'};
+  const rows=[...S.teams].sort((a,b)=>(onList.has(b.n)-onList.has(a.n))||(!!S.visited[a.n]-!!S.visited[b.n])||a.n-b.n);
+  return `<h2>Pit tracker</h2><p class="small mute">Teams on an award list that still need a follow-up visit come first. Pit admin or queuers set where a team is, so judges don't walk to empty pits. In a real event, this could come from Nexus-style queuing, or directly from the FIRST or Nexus APIs.</p>
+  ${rows.length?rows.map(t=>`<div class="lr"><span class="t"><span class="num">${t.n}</span> ${esc(t.name)}<br><span class="small">${S.visited[t.n]?'<span class="ok">Follow-up visit done ✓</span>':onList.has(t.n)?'<span class="warn">Follow-up visit needed</span>':'<span class="mute">No follow-up needed</span>'}</span></span>
+   <span class="btns">${Object.entries(ST).map(([k,l])=>`<button class="chip ${t.st===k?'on':''}" data-st="${t.n}|${k}">${l}</button>`).join('')}<button class="chip ${S.visited[t.n]?'on':''}" data-vis="${t.n}">${S.visited[t.n]?'✓ Visited':'Mark visited'}</button></span></div>`).join(''):'<p class="mute">No teams yet.</p>'}`;
+}
+const baseAward=l=>l.startsWith('Inspire')?'Inspire':l.startsWith("Judges")?"Judges' Choice":l.split(' ')[0];
+const placeOf=l=>(l.match(/(1st|2nd|3rd)/)||[])[1]||'1st';
+function winners(){if(!S.alloc)return [];const w=S.alloc.filter(r=>r.t&&(r.a.startsWith('Inspire')||r.a.endsWith('1st'))).map(r=>({label:r.a,t:r.t}));if(S.jc)w.push({label:"Judges' Choice",t:S.jc});return w}
+const NUMW=['zero','one','two','three','four','five','six','seven','eight','nine','ten'];
+const nword=(n,cap)=>{const w=n<=10?NUMW[n]:String(n);return cap?w[0].toUpperCase()+w.slice(1):w};
+const splitS=t=>t.trim().split(/(?<=[.!?])\s+|\n+/).map(s=>s.trim()).filter(Boolean);
+function scriptChecks(w,txt){const out=[];if(!txt.trim())return out;
+  const sents=splitS(txt),n=sents.length,last=sents[n-1]||'',num=String(w.t),nm=(team(w.t).name||'').toLowerCase();
+  const names=s=>s.includes(num)||(nm.length>2&&s.toLowerCase().includes(nm));
+  const early=sents.slice(0,-1).filter(names).length;
+  if(early)out.push(['bad',`${nword(early,1)} sentence${early>1?'s':''} before the reveal name${early>1?'':'s'} the team. Save the name and number for the last sentence.`]);
+  if(!last.includes(num))out.push(['warn','The last sentence should announce the team number.']);
+  if(n<3||n>6)out.push(['warn',`${nword(n,1)} sentence${n===1?'':'s'}. Aim for about four short ones.`]);
+  const noPun=sents.slice(0,-1).filter(s=>!(s.match(/\b[A-Z][A-Z'-]{2,}\b/g)||[]).some(x=>!['FIRST','FTC','FRC','STEM','CAD','AI','PID'].includes(x))).length;
+  if(noPun)out.push(['warn',`${nword(noPun,1)} sentence${noPun>1?'s':''} before the reveal ${noPun>1?'have':'has'} no ALL-CAPS pun on the team name.`]);
+  const long=sents.filter(s=>(s.match(/\S+/g)||[]).length>28).length;if(long)out.push(['warn',`${nword(long,1)} long sentence${long>1?'s':''}: shorter reads better over a gym PA.`]);
+  if(!out.length)out.push(['ok','Reads like a good script. Read it aloud once before submitting.']);return out}
+const chkHtml=l=>l.length?`<ul class="chk">${l.map(([c,m])=>`<li class="small ${c}">${esc(m)}</li>`).join('')}</ul>`:'';
+const RULES=(n,name,ann)=>`STEP 1 · LOOK UP THE TEAM
+Search the web for FIRST Tech Challenge Team ${n} "${name}" (for example the team page on ftc-events.firstinspires.org or ftcscout.org, and the team's own website or social media). Note only team-level public facts: team name, mascot, robot name, school or club, town, rookie year. Never use individual students' names or personal details. If you can't browse the web, build the clues from the team name alone and tell me so.
+
+STEP 2 · BRAINSTORM PUNS
+Before writing, list 10 puns or plays on words built from the team name (and its mascot or robot name, if any). Next to each, note which part of the name it comes from. Keep only puns that a listener who knows the team name would recognize right away. Example for a team called "Robo Warriors": ARMORED UP, WAR CHEST, CHARGED INTO BATTLE, BATTLE-TESTED.
+
+STEP 3 · WRITE THE SCRIPT
+1. EVERY sentence except the final announcement must contain at least one obvious pun on the team name, written in ALL CAPS so the emcee knows to stress it. No sentence without one.
+2. Build suspense: never say the full team name, number or town before the final sentence. Single words from the name may appear in a different sense (for example "FREE" for a team called Gluten Free), in ALL CAPS.
+3. About 4 short sentences, easy to read aloud in a loud gym. No sentence over about 25 words.
+4. End with exactly this sentence, not in capitals: "${ann}"
+5. What the team accomplished must come from the judges' notes above, not from the web. Use the web only for name-based puns. Don't invent numbers or quotes.
+6. Celebrate the students warmly. Do not compare them with other teams or mention rankings, scores or judging discussions.
+7. Plain words, no jargon the audience won't know.
+
+STEP 4 · CHECK YOUR WORK
+Before answering, check each script sentence by sentence. If any sentence before the final one has no ALL-CAPS pun, rewrite it. Show the pun list, then the two scripts.
+
+Give me 2 different drafts. Keep each under 90 words.`;
+function buildPrompt(w){
+  const aw=baseAward(w.label),pl=placeOf(w.label),p=panelOfTeam(w.t),f=p?form(p.id,w.t):{ans:{},hook:'',note:''},t=team(w.t);
+  const yes=(list)=>list.flatMap(a=>[...a.req,...a.enc].map((c,i)=>({c,v:f.ans[a.k+(i<a.req.length?'r'+i:'e'+(i-a.req.length))]})).filter(x=>x.v==='Yes'||x.v==='Partly').map(x=>`- ${x.c}${x.v==='Partly'?' (partly)':''}`));
+  const rel=aw==='Inspire'||aw==="Judges' Choice"?AW:AW.filter(a=>a.k===aw);
+  const facts=yes(rel);
+  const ann=aw==='Inspire'?(pl==='1st'?`The Inspire Award goes to Team ${w.t}, ${t.name}!`:`The ${pl}-place Inspire Award goes to Team ${w.t}, ${t.name}!`):aw==="Judges' Choice"?`This year's Judges' Choice Award goes to Team ${w.t}, ${t.name}!`:(pl==='1st'?`The ${aw} Award goes to Team ${w.t}, ${t.name}!`:`The ${pl}-place ${aw} Award goes to Team ${w.t}, ${t.name}!`);
+  return `You are helping a volunteer judge at a FIRST Tech Challenge robotics event (middle school students) write a short award script. The emcee will read it aloud in a loud gym during the awards ceremony.
+
+AWARD: ${aw}${pl!=='1st'?` (${pl} place)`:''}
+WHAT THE AWARD RECOGNIZES: ${DESC[aw]||''}
+
+WHAT THE JUDGES SAW (from interview notes; use only these facts):
+${facts.length?facts.join('\n'):'- (no criteria recorded; use the judge notes below)'}
+- Judge's shorthand note (context only; do not quote it): ${f.hook||'(none)'}
+- Judge comments: ${f.note.trim()||'(none)'}
+
+${RULES(w.t,t.name,ann)}`}
+function vScripts(){
+  const w=winners();S.scripts=S.scripts||{};
+  if(!w.length)return `<h2>Award scripts</h2><p>No winners yet. In <b>Advisor</b>, run allocation first. Scripts are written for the three Inspire winners and each award's 1st-place winner.</p>`;
+  const st={draft:['mute','Draft'],submitted:['warn','Submitted, waiting for JA'],approved:['ok','Approved by JA'],back:['bad','Sent back by JA']};
+  const counts=w.reduce((c,x)=>{const s=(S.scripts[x.label]||{}).status||'draft';c[s]=(c[s]||0)+1;return c},{});
+  return `<h2>Award scripts</h2>
+  <p class="small mute">One script each for the three Inspire winners and every award's 1st-place winner. A judge who interviewed the team writes it; the Judge Advisor approves it. The optional AI prompt shares only this team's notes and uses the web only for wordplay on the team's name, after awards are decided. Check your event's guidance on AI tools first.</p>
+  <p class="small"><span class="ok">${counts.approved||0} approved</span> · <span class="warn">${counts.submitted||0} waiting</span> · <span class="mute">${(counts.draft||0)+(counts.back||0)} to write</span> of ${w.length}</p>
+  ${w.map((x,i)=>{const s=S.scripts[x.label]||(S.scripts[x.label]={text:'',status:'draft',note:''});const p=panelOfTeam(x.t);const who=p?p.judges.map(id=>judge(id).name).join(', '):'';const [cl,lab]=st[s.status];
+   return `<div class="card" id="sc-${i}"><div class="lr" style="border:0;padding-top:0"><span class="t"><b>${esc(x.label)}</b><br><span class="num" style="font-size:20px">${x.t}</span> ${esc(team(x.t).name)}<br><span class="hint">Interviewed by ${esc(who)}</span></span><span class="status ${cl}">${lab}</span></div>
+   ${s.status==='back'&&s.note?`<p class="small bad">JA note: ${esc(s.note)}</p>`:''}
+   <div class="btns"><button class="chip" data-prompt="${i}">${ui.prompt===i?'Hide AI prompt':'Build AI prompt'}</button></div>
+   ${ui.prompt===i?`<div class="fld"><label for="pr-${i}">Prompt <span class="hint">copy into your AI tool, then paste the best draft below and edit it</span></label><textarea id="pr-${i}" readonly style="min-height:220px;font-size:14px">${esc(buildPrompt(x))}</textarea><div class="btns"><button class="chip" data-cpp="${i}">Copy prompt</button><span class="small mute" id="cpm-${i}" style="align-self:center"></span></div></div>`:''}
+   <div class="fld"><label for="st-${i}">Announcement script <span class="hint">about 4 short sentences, an ALL-CAPS pun on the team name in each, the name itself only in the last</span></label><textarea id="st-${i}" data-stx="${i}" ${s.status==='approved'||s.status==='submitted'?'readonly':''}>${esc(s.text)}</textarea></div>
+   <div id="chk-${i}">${chkHtml(scriptChecks(x,s.text))}</div>
+   <div class="btns" style="margin-top:8px">
+   ${s.status==='draft'||s.status==='back'?`<button class="act" data-ssub="${i}" ${s.text.trim()?'':'disabled'}>Submit to JA</button>`:''}
+   ${s.status==='submitted'?`<button class="act" data-sapp="${i}">JA: approve</button><button data-sback="${i}">JA: send back</button>`:''}
+   ${s.status==='approved'||s.status==='submitted'?`<button data-sedit="${i}">Edit again</button>`:''}</div>
+   ${ui.backing===i?`<div class="fld"><label for="bn-${i}">What should change?</label><input type="text" id="bn-${i}" maxlength="140"><div class="btns"><button class="pri" data-sbackgo="${i}">Send back</button></div></div>`:''}
+   </div>`}).join('')}
+  <h3>Emcee packet</h3><p class="small mute">Approved scripts in ceremony order, for the emcee only. Shared only with the emcee, Event Director and scorekeeper until the ceremony.</p>
+  <textarea id="emcee" readonly style="min-height:160px">${esc(w.filter(x=>S.scripts[x.label]?.status==='approved').map(x=>`${x.label.toUpperCase()}\n${S.scripts[x.label].text.trim()}`).join('\n\n'))}</textarea>
+  <div class="btns" style="margin-top:6px"><button id="copyEm">Copy emcee packet</button><span class="small mute" id="emMsg" style="align-self:center"></span></div>`;
+}
+function vData(){
+  return `<h2>Backup and restore</h2><p>Everything lives on this device only. Copy the backup text to move the event to another device or keep a safe copy. Real judging data is confidential: don't paste it anywhere public, and delete it after the event.</p>
+  <div class="fld"><label for="bk">Event backup</label><textarea id="bk" style="min-height:160px">${esc(JSON.stringify(S))}</textarea></div>
+  <div class="btns"><button id="copyBk">Copy backup</button><button id="restoreBk">Restore from text above</button><button id="wipe" style="border-color:var(--red);color:var(--red)">Delete this event</button></div><p class="small mute" id="bkMsg"></p>`;
+}
+
+/* ---------- modal ---------- */
+function ask(html,yes,label){ $('#modalBox').innerHTML=html+`<div class="btns" style="margin-top:14px"><button class="act" id="mYes">${label||'Yes'}</button><button id="mNo">Cancel</button></div>`;$('#modal').classList.add('show');
+  $('#mYes').onclick=()=>{$('#modal').classList.remove('show');yes()};$('#mNo').onclick=()=>$('#modal').classList.remove('show');$('#mYes').focus();}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.start==='resume'){const x=load();if(x&&x.panels){S=x;ui={tab:x.panels.length?'judge':'setup',team:null,award:null,msg:''};if(true)ui.award='Think';}return render()}
+  if(d.start==='blank'&&load()&&!d.ok)return ask('<h3>Start a new blank event?</h3><p class="small">This replaces the event saved on this device. Copy a backup from its Data tab first if you need it.</p>',()=>{b.dataset.ok='1';b.click()},'Start new');
+  if(d.start){d.start==='sample'?sample():blank();ui={tab:d.start==='sample'?'judge':'setup',team:null,award:'Think',cmp:null,placed:null,msg:''};return render()}
+  if(b.id==='switchBtn'){S=null;ui.prompt=null;ui.backing=null;render();return scrollTo(0,0)}
+  if(d.tab){ui.tab=d.tab;ui.cmp=null;ui.msg='';return render()}
+  if(b.id==='applySetup'){
+    const teams=parseTeams($('#evTeams').value),judges=parseJudges($('#evJudges').value);
+    const K=x=>JSON.stringify(x),same=S.panels.length&&K(teams.map(t=>[t.n,t.name]))===K(S.teams.map(t=>[t.n,t.name]))&&K(judges.map(j=>[j.name,j.pref,j.conf]))===K(S.judges.map(j=>[j.name,j.pref,j.conf]));
+    if(same){Object.assign(S.event,{name:$('#evName').value.trim(),start:$('#evStart').value||'07:30',slot:Math.max(10,+$('#evSlot').value||15),gap:Math.max(5,+$('#evGap').value||10)});S.alloc=null;ui.msg='Saved. Panels, forms and rankings kept.';return render()}
+
+    const go=()=>{Object.assign(S.event,{name:$('#evName').value.trim(),start:$('#evStart').value||'07:30',slot:Math.max(10,+$('#evSlot').value||15),gap:Math.max(5,+$('#evGap').value||10)});S.teams=teams;S.judges=judges;
+      if(judges.length<2){ui.msg='Add at least 2 judges: no judge interviews alone.';S.panels=[];return render()}buildPanels();ui.msg=`Built ${S.panels.length} panel${S.panels.length===1?'':'s'} for ${teams.length} team${teams.length===1?'':'s'}.`;if(!judges.find(j=>j.id===S.me))S.me=null;render()};
+    const capture=()=>{S.event.name=$('#evName').value.trim();};
+    capture();
+    if(S.panels.length){const has=Object.values(S.forms||{}).some(f=>f.closed||Object.keys(f.ans).length);return ask(`<h3>Rebuild panels?</h3><p class="small">Teams or judges changed, so panels and the interview schedule will be rebuilt.${has?' This also clears every form, waterfall and award list.':''}</p>`,go,'Rebuild')}return go();}
+  if(!S)return;
+  const p=panelOf(S.me);
+  if(d.open){ui.team=+d.open;ui.cmp=null;ui.placed=null;const f=form(p.id,ui.team);ui.award=AW.find(a=>!a.req.every((_,i)=>f.ans[a.k+'r'+i]))?.k||'Think';render();return scrollTo(0,0)}
+  if('back' in d){ui.team=null;ui.cmp=null;return render()}
+  if(d.aw){ui.award=d.aw;return render()}
+  if(d.ans){form(p.id,ui.team).ans[d.ans]=d.v;return render()}
+  if('close' in d){const wf=S.wf[p.id]||(S.wf[p.id]=[]);if(!wf.length){wf.push(ui.team);form(p.id,ui.team).closed=true;ui.placed=ui.team;ui.team=null;return render()}
+    ui.cmp={lo:0,hi:wf.length,mid:Math.floor(wf.length/2),k:1};render();return $('#cmpBox')?.scrollIntoView({block:'center'})}
+  if(d.c){if(d.c==='cancel'){ui.cmp=null;return render()}const c=ui.cmp;if(d.c==='new')c.hi=c.mid;else c.lo=c.mid+1;
+    if(c.lo>=c.hi){S.wf[p.id].splice(c.lo,0,ui.team);form(p.id,ui.team).closed=true;ui.placed=ui.team;ui.team=null;ui.cmp=null;render();return scrollTo(0,0)}
+    c.mid=Math.floor((c.lo+c.hi)/2);c.k++;return render()}
+  if(d.mv){const wf=S.wf[p.id],i=wf.indexOf(+d.mv),j=i+(+d.d);if(j<0||j>=wf.length)return;[wf[i],wf[j]]=[wf[j],wf[i]];ui.placed=+d.mv;return render()}
+  if(d.nom){const [k,n]=d.nom.split('|');const on=!S.noms[d.nom];S.noms[d.nom]=on;const l=S.lists[k];if(on&&!l.includes(+n))l.push(+n);if(!on)S.lists[k]=l.filter(x=>x!==+n);S.alloc=null;return render()}
+  if(d.lmv){const [k,n]=d.lmv.split('|');const l=S.lists[k],i=l.indexOf(+n),j=i+(+d.d);if(j<0||j>=l.length)return;[l[i],l[j]]=[l[j],l[i]];S.alloc=null;return render()}
+  if(d.lrm){const [k,n]=d.lrm.split('|');S.lists[k]=S.lists[k].filter(x=>x!==+n);delete S.noms[d.lrm];S.alloc=null;return render()}
+  if(b.id==='runAlloc'){S.alloc=allocate();S.jc=null;return render()}
+  if(b.id==='copyRec'){const t=$('#recTxt').value;navigator.clipboard?.writeText(t).then(()=>$('#copyMsg').textContent='Copied',()=>{$('#recTxt').select();$('#copyMsg').textContent='Selected; copy it manually'});return}
+  if(d.st){const [n,k]=d.st.split('|');team(+n).st=k;return render()}
+  if(d.vis){S.visited[d.vis]=!S.visited[d.vis];return render()}
+  if(d.prompt!==undefined){const i=+d.prompt;ui.prompt=ui.prompt===i?null:i;return render()}
+  if(d.cpp!==undefined){const i=+d.cpp,ta=$('#pr-'+i);navigator.clipboard?.writeText(ta.value).then(()=>$('#cpm-'+i).textContent='Copied',()=>{ta.select();$('#cpm-'+i).textContent='Selected; copy it manually'});return}
+  const W=winners(),sKey=i=>W[+i]?.label;
+  if(d.ssub!==undefined){const s=S.scripts[sKey(d.ssub)];s.status='submitted';s.note='';return render()}
+  if(d.sapp!==undefined){S.scripts[sKey(d.sapp)].status='approved';return render()}
+  if(d.sback!==undefined){ui.backing=+d.sback;return render()}
+  if(d.sbackgo!==undefined){const s=S.scripts[sKey(d.sbackgo)];s.note=($('#bn-'+d.sbackgo)||{}).value||'';s.status='back';ui.backing=null;return render()}
+  if(d.sedit!==undefined){S.scripts[sKey(d.sedit)].status='draft';return render()}
+  if(b.id==='copyEm'){navigator.clipboard?.writeText($('#emcee').value).then(()=>$('#emMsg').textContent='Copied',()=>{$('#emcee').select();$('#emMsg').textContent='Selected; copy it manually'});return}
+  if(b.id==='copyBk'){navigator.clipboard?.writeText($('#bk').value).then(()=>$('#bkMsg').textContent='Copied.',()=>{$('#bk').select();$('#bkMsg').textContent='Selected; copy it manually.'});return}
+  if(b.id==='restoreBk'){try{const x=JSON.parse($('#bk').value);if(!x.teams||!x.panels)throw 0;S=x;ui.tab='judge';render()}catch(err){$('#bkMsg').textContent='That text is not a valid backup.'}return}
+  if(b.id==='wipe')return ask('<h3>Delete this event?</h3><p class="small">Removes all forms, rankings and lists from this device. This cannot be undone.</p>',()=>{S=null;try{localStorage.removeItem(KEY)}catch(e){}render()},'Delete');
+});
+document.addEventListener('change',e=>{
+  const t=e.target;
+  if(t.id==='meSel'){S.me=t.value||null;ui.team=null;return render()}
+  if(t.dataset.ladd&&t.value){S.lists[t.dataset.ladd].push(+t.value);S.alloc=null;return render()}
+  if(t.id==='jcSel'){S.jc=t.value?+t.value:null;return render()}
+});
+document.addEventListener('input',e=>{
+  const t=e.target;if(!S)return;const p=panelOf(S.me);
+  if(t.id==='fHook'&&p){form(p.id,ui.team).hook=t.value;const btn=document.querySelector('[data-close]');if(btn)btn.disabled=!t.value.trim();const hh=$('#hookHint');if(hh)hh.hidden=!!t.value.trim();save()}
+  if(t.id==='fNote'&&p){form(p.id,ui.team).note=t.value;save()}
+  if(t.dataset.stx!==undefined){const i=+t.dataset.stx,w=winners()[i];if(!w)return;S.scripts[w.label].text=t.value;const c=$('#chk-'+i);if(c)c.innerHTML=chkHtml(scriptChecks(w,t.value));const sb=document.querySelector(`[data-ssub="${i}"]`);if(sb)sb.disabled=!t.value.trim();save()}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#modal').classList.remove('show')});
+
+S=null;
+render();
+}
+</script>
+</body>
+</html>

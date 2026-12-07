@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Option B Judging App</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool for volunteers and teams, phone first
+   IDEA an event pager plus a scoring clipboard: packets in, buckets scored, finalists paged
+   PICTURE the working screens themselves (packet, rubric, board)
+   COLOUR white sheet, near-black ink, deep teal for Option B and actions, red for problems, amber for attention
+   TYPE Barlow Condensed for numbers and headings, Inter for text
+   LAYOUT sticky app bar with role tabs; one column on phone, two on laptop */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141414);--ink:light-dark(#161616,#ececec);--mute:light-dark(#5b5b5b,#a9a9a9);--line:light-dark(#dedede,#333);--card:light-dark(#f3f6f6,#1c2020);--te:light-dark(#0b6e75,#3fb7bf);--tel:light-dark(#d7eef0,#12302f);--ok:light-dark(#0b6e75,#3fb7bf);--red:light-dark(#b3261e,#ff7b72);--amb:light-dark(#8a5a00,#f0b84a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Inter,sans-serif;line-height:1.1;margin:0 0 .4em;letter-spacing:-.01em}
+h1{font-size:clamp(32px,6vw,44px)}h2{font-size:28px}h3{font-size:21px}
+p{margin:0 0 .7em;max-width:70ch}
+button,select,input,textarea{font:inherit;font-size:16px;color:var(--ink)}
+button{min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+button:hover{border-color:var(--ink)}
+button.on,button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.act{background:var(--te);color:#fff;border-color:var(--te);font-weight:600}
+button:disabled{opacity:.45;cursor:default}
+button.on:disabled{opacity:.85}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--te);outline-offset:2px}
+.chip{min-height:40px;font-size:14px;padding:6px 11px}
+select,input[type=text],input[type=time],input[type=number],textarea{min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);width:100%}
+textarea{min-height:110px;resize:vertical}
+label{font-size:14px;font-weight:600}
+.fld{display:grid;gap:4px;margin:10px 0}
+.hint{font-size:13px;color:var(--mute);font-weight:400}
+.mute{color:var(--mute)}.small{font-size:14px}
+.ok{color:var(--ok);font-weight:600}.bad{color:var(--red);font-weight:600}.warn{color:var(--amb);font-weight:600}
+.card{background:var(--card);border-radius:12px;padding:14px;margin:12px 0}
+.lr{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 12px;padding:9px 0;border-bottom:1px solid var(--line)}
+.lr>.t{flex:1 1 200px}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+.num{font-family:"Barlow Condensed",Inter,sans-serif;font-weight:700;font-size:22px;font-variant-numeric:tabular-nums}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+@media(max-width:760px){.g2{grid-template-columns:1fr}}
+table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:13px;color:var(--mute);font-weight:600}
+.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chk{margin:6px 0;padding-left:20px}.chk li{margin:3px 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.info{min-height:0;width:32px;height:32px;padding:0;border:0;background:none;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;margin:-6px 0 -6px 2px}
+.info span{width:20px;height:20px;border-radius:50%;border:1.5px solid var(--te);color:var(--te);font:italic 700 13px/17px Georgia,serif;text-align:center;pointer-events:none}
+.info[aria-expanded=true] span{background:var(--te);color:var(--bg)}
+#tipPop{position:fixed;z-index:60;max-width:min(300px,calc(100vw - 24px));padding:10px 12px;border-radius:10px;background:var(--ink);color:var(--bg);font-size:14px;line-height:1.45;font-weight:400;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+#tipPop[hidden]{display:none}
+</style>
+</head>
+<body>
+
+<style>
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:3px solid var(--te)}
+.bar .in{max-width:1100px;margin:0 auto;padding:8px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.home{font-size:14px;font-weight:600;color:var(--ink);text-decoration:none;padding:10px 4px;white-space:nowrap}
+.home:hover{text-decoration:underline}
+.home{order:0;margin-right:auto}
+#switchBtn{order:1}
+.tabs{order:3}
+@media(min-width:900px){.home{order:0!important;margin-right:0!important}.brand{order:1!important;flex-basis:auto!important;margin-right:auto!important}#switchBtn{order:2!important}}
+.brand{order:2;flex-basis:100%;font-family:"Barlow Condensed",Inter,sans-serif;font-weight:700;font-size:22px;margin-right:auto}
+.brand small{font-family:Inter,sans-serif;font-size:12px;font-weight:600;background:var(--tel);color:var(--ink);padding:2px 7px;border-radius:4px;margin-left:6px;vertical-align:3px}
+.tabs{display:flex;gap:2px;overflow-x:auto;width:100%;padding-bottom:2px}
+.tabs button{flex:none;border:0;border-radius:6px;font-weight:600;min-height:40px;padding:8px 7px;font-size:14.5px}
+.tabs button.on{background:var(--te);color:#fff}
+main{max-width:1100px;margin:0 auto;padding:16px 16px 60px}
+.modal{position:fixed;inset:0;background:rgb(0 0 0/.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
+.modal.show{display:flex}
+.modal .box{background:var(--bg);border-radius:14px;padding:18px;max-width:420px;width:100%}
+.start{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
+.start button{text-align:left;padding:18px;min-height:150px;border-radius:14px;display:block;width:100%}
+.start button b{display:block;font-family:"Barlow Condensed",Inter,sans-serif;font-size:26px;margin-bottom:6px}
+@media(max-width:640px){.start{grid-template-columns:1fr}}
+.crit{padding:10px 0;border-bottom:1px solid var(--line)}
+.crit .q{font-weight:600;margin-bottom:6px}
+.tag{font-size:12px;font-weight:700;margin-right:6px}
+.req{color:var(--te)}.enc{color:var(--mute)}
+.awc{display:flex;gap:6px;overflow-x:auto;padding:4px 0 8px}.awc button{flex:none}
+.skim{border:2px solid var(--te);border-radius:12px;padding:14px;margin:12px 0}
+.script{background:var(--card);border-radius:8px;padding:10px 12px;font-size:15px;max-height:220px;overflow:auto;white-space:pre-wrap}
+.page{border-left:5px solid var(--amb);background:var(--card);border-radius:8px;padding:12px;margin:10px 0}
+.status{font-size:13px;font-weight:600;white-space:nowrap}
+.thumbs{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0}.th{display:grid;gap:6px;justify-items:start}
+.thb{padding:0;border-radius:8px;overflow:hidden;min-height:0;line-height:0}.thb img{width:110px;height:110px;object-fit:cover;display:block}
+.big img{max-width:100%;max-height:75vh;display:block;margin:0 auto;border-radius:8px}
+.cmp{border:2px solid var(--te);border-radius:12px;padding:14px;margin:12px 0;background:var(--card)}
+</style>
+<header class="bar"><div class="in">
+<a class="home" href="index.html">← Summary</a>
+<div class="brand">Option B · Radical <small id="modeTag">Sample event</small></div>
+<button class="chip" id="switchBtn" title="Back to the start screen">Reset</button>
+<nav class="tabs" id="tabs" aria-label="Sections"></nav>
+</div></header>
+<main id="main"></main>
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="box" id="modalBox"></div></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sent=s=>s.endsWith('.')?s+' ':s+'. ';
+const KEY='radical-judging-v1';
+const BK=['None','Low','Mid','High'];
+const AW=[
+ {k:'Think',cat:'Think',port:true,req:['Portfolio shows at least one engineering topic (process, lessons learned, trade-offs, math)'],enc:['Portfolio is easy to read and find things in']},
+ {k:'Connect',cat:'TA',port:false,req:['Professional development plan with learning goals and steps'],enc:['Networks with STEM professionals','Collaborates with the engineering community']},
+ {k:'Reach',cat:'TA',port:false,req:['Planned outreach: objectives, strategy, community growth','Recruits new teams, coaches, mentors or volunteers'],enc:['Ambassador or public communication','Creative media and promotion']},
+ {k:'Sustain',cat:'TA',port:false,req:['Sustainability plan: financial, season planning and/or long-term','Measures and tracks progress toward that plan'],enc:['Defined roles and an intentional leader pipeline','Identifies risks and adapts plans']},
+ {k:'Innovate',cat:'MCI',port:false,req:['Evidence of how the design was developed','Creative or unique design','Stable and reliable most of the time'],enc:['Explains how design risks were reduced']},
+ {k:'Control',cat:'MCI',port:true,req:['Portfolio lists control components, what each solves and how','Uses external feedback to improve performance'],enc:['Consistent operation','Explains reliability and lessons learned']},
+ {k:'Design',cat:'MCI',port:false,req:['Robot is elegant, efficient and/or practical to maintain','Whole robot or its design process considered, not one part'],enc:['Stands out in form and function','Explains the reasoning behind choices']}];
+const AWK=AW.map(a=>a.k), awd=k=>AW.find(a=>a.k===k), crits=a=>[...a.req.map(c=>({c,r:true})),...a.enc.map(c=>({c,r:false}))];
+const DESC={Think:'a clear, organized portfolio that records the team\'s engineering journey this season',Connect:'meaningful connections with STEM professionals and a plan to grow the team\'s skills',Reach:'planned outreach that brings new people into FIRST',Sustain:'the leadership, resources and organization to keep the team going and growing in future seasons',Innovate:'a creative, original robot design, developed through real engineering work',Control:'creative use of sensors and software to solve game challenges',Design:'industrial design that balances form, function and appearance across the whole robot',Inspire:'the top overall award: a role model team that excels across engineering, team attributes and the portfolio, and embodies FIRST Core Values',"Judges' Choice":'a unique effort, performance or team dynamic that fits no other award'};
+const LOC='Judging Alcove B (by the field entrance)';
+
+let S=null, ui={tab:'team',team:null,award:null,msg:''};
+const save=()=>{if(S&&S.mode==='blank'){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}};
+const load=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){return null}};
+const now=()=>new Date().toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+const words=s=>(s.trim().match(/\S+/g)||[]).length;
+
+/* ---------- setup helpers ---------- */
+function parseTeams(txt){return txt.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^(\d{1,6})\s*[,\-–:]?\s*(.*)$/);return m?{n:+m[1],name:m[2]||''}:null}).filter(Boolean)}
+function parseJudges(txt){return txt.split('\n').map(l=>l.trim()).filter(Boolean).map((l,i)=>{const p=l.split(',').map(x=>x.trim());const pref=/^mci$/i.test(p[1]||'')?'MCI':/^ta$/i.test(p[1]||'')?'TA':'Any';return {id:'j'+(i+1),name:p[0],pref,conf:(p.slice(2).join(' ').match(/\d{1,6}/g)||[]).map(Number)}})}
+function buildPanels(){
+  const np=Math.max(1,Math.floor(S.judges.length/2));const panels=Array.from({length:np},(_,i)=>({id:'p'+(i+1),judges:[],teams:[]}));
+  S.judges.forEach((j,i)=>panels[i<np*2?i%np:np-1].judges.push(j.id));S.warn=[];
+  for(const t of S.teams){const ok=panels.filter(p=>!p.judges.some(id=>judge(id).conf.includes(t.n)));const pool=ok.length?ok:panels;if(!ok.length)S.warn.push(`Team ${t.n} conflicts with every panel; the JA should watch for bias.`);pool.sort((a,b)=>a.teams.length-b.teams.length)[0].teams.push(t.n)}
+  S.panels=panels.sort((a,b)=>a.id.localeCompare(b.id,undefined,{numeric:true}));
+  S.scores={};S.claims={};S.asks={};S.pages=[];S.h2h={};S.final={};S.alloc=null;
+  S.teams.forEach(t=>{S.opt[t.n]=S.opt[t.n]||[];S.packets[t.n]=S.packets[t.n]||{script:'',photos:[],ev:[]}});
+}
+const team=n=>S.teams.find(t=>t.n===n)||{n,name:''};
+const judge=id=>S.judges.find(j=>j.id===id);
+const panelOf=jid=>S.panels.find(p=>p.judges.includes(jid));
+const panelOfTeam=n=>S.panels.find(p=>p.teams.includes(n));
+const slotTime=i=>{const [h,m]=S.event.start.split(':').map(Number);const t=h*60+m+i*(S.event.slot+S.event.gap);const H=Math.floor(t/60),M=t%60;return `${H>12?H-12:H}:${String(M).padStart(2,'0')}${H<12?' am':' pm'}`};
+const sc=(a,n,j)=>S.scores[`${a}|${n}|${j}`]||(S.scores[`${a}|${n}|${j}`]={v:crits(awd(a)).map(()=>null),sub:false});
+
+/* ---------- scoring math ---------- */
+function result(a,n){
+  const p=panelOfTeam(n);if(!p)return null;const A=awd(a),cs=crits(A);
+  const subs=p.judges.map(j=>S.scores[`${a}|${n}|${j}`]).filter(x=>x&&x.sub);
+  const done=subs.length===p.judges.length&&subs.length>0;
+  const per=cs.map((_,i)=>subs.length?subs.reduce((s,x)=>s+x.v[i],0)/subs.length:0);
+  const avg=per.length?per.reduce((s,v)=>s+v,0)/per.length:0;
+  const gate=cs.every((c,i)=>!c.r||per[i]>=1);
+  const flags=cs.map((c,i)=>{const vs=subs.map(x=>x.v[i]);return vs.length>1&&Math.max(...vs)-Math.min(...vs)>=2?i:-1}).filter(i=>i>=0);
+  return {done,subs:subs.length,need:p.judges.length,per,avg,gate,flags};
+}
+function board(a){
+  return S.teams.filter(t=>S.opt[t.n]?.includes(a)).map(t=>({n:t.n,...result(a,t.n)})).sort((x,y)=>(y.done-x.done)||((y.gate&&y.done)-(x.gate&&x.done))||(y.avg-x.avg));
+}
+const topN=()=>S.event.top||3;
+const shortlist=a=>{const q=board(a).filter(r=>r.done&&r.gate).sort((x,y)=>y.avg-x.avg);if(q.length<=topN())return q.map(r=>r.n);const cut=q[topN()-1].avg;return q.filter(r=>r.avg>=cut-1e-9).map(r=>r.n)};
+const backups=a=>{const s=shortlist(a);return board(a).filter(r=>r.done&&r.gate&&!s.includes(r.n)).map(r=>r.n)};
+const order=a=>{const s=shortlist(a);const f=(S.final[a]||[]).filter(n=>s.includes(n));return [...f,...s.filter(n=>!f.includes(n))]};
+function inspire(){
+  const O=Object.fromEntries(AWK.map(k=>[k,order(k)]));const cat=k=>awd(k).cat;
+  const best=(n,c)=>Math.min(...AWK.filter(k=>cat(k)===c).map(k=>O[k].indexOf(n)).filter(i=>i>=0).map(i=>i+1));
+  return O.Think.filter(n=>isFinite(best(n,'TA'))&&isFinite(best(n,'MCI'))).map(n=>({n,score:O.Think.indexOf(n)+1+best(n,'TA')+best(n,'MCI')})).sort((a,b)=>a.score-b.score);
+}
+function allocate(){
+  const used=new Set(),out=[];const ins=inspire();
+  ins.slice(0,3).forEach((r,i)=>{used.add(r.n);out.push({a:`Inspire ${['1st','2nd','3rd'][i]}`,t:r.n})});
+  if(ins.length<3)out.push({a:ins.length?`Inspire ${['2nd','3rd'][ins.length-1]}${ins.length===1?'–3rd':''}`:'Inspire',t:null,f:`Only ${ins.length} team${ins.length===1?'':'s'} shortlisted in Think, a TA award and an MCI award.`});
+  for(const place of ['1st','2nd'])for(const k of AWK){const sl=order(k),l=[...sl,...backups(k)];const t=l.find(n=>!used.has(n));let f=t&&!sl.includes(t)?'From the backup list (outside the shortlist). Confirm with a follow-up visit.':'';
+    if(t){const o=AWK.filter(k2=>k2!==k&&order(k2).find(n=>!used.has(n))===t&&order(k2).indexOf(t)<l.indexOf(t));if(o.length)f=(f?f+' ':'')+`Ranked higher on ${o.join(', ')}. Judges decide which award it gets.`;used.add(t)}
+    out.push({a:`${k} ${place}`,t,f})}
+  return out;
+}
+
+/* ---------- sample ---------- */
+function sample(){
+  const names=['Circuit Otters','Iron Pines','Lakeshore Ratchets','Torque Turtles','Byte Bandits','Copper Comets','Sprocket Foxes','Northwind Nodes','Bolt Brigade','Maple Mechs','Quantum Squirrels','Fuse Box','Rust Belt Rovers','Pixel Pistons','Gearwood','Static Shock'];
+  const nums=[30112,30245,30388,30417,30562,30690,30734,30871,30903,31026,31158,31247,31390,31455,31502,31618];
+  S={mode:'sample',event:{name:'Sample Qualifier (invented)',start:'07:30',slot:12,gap:10,top:3},teams:nums.map((n,i)=>({n,name:names[i]})),
+    judges:parseJudges('Ana R., TA\nBen K., MCI\nCarla M., TA\nDev P., MCI\nErin S., Any\nFrank T., MCI, 30562'),opt:{},packets:{},me:'j1',as:30690};
+  let seed=11;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+  const lines=['We started with one sponsor, so this year we set a rule: no single source over 40% of our budget. Our treasurer reviews a shared sheet every month.','Our intake went through four versions. We tested each one for 50 cycles and kept a log of every jam.','We ran three library STEM nights and two of the families started their own team.','Our drive coach is a sophomore who learned from last year\'s captain. Every role has a backup.','We wrote our own field-centric drive with an IMU and tuned it with data from practice.','We partnered with a local machine shop; two engineers review our CAD every other week.'];
+  nums.forEach((n,i)=>{const k=[];AWK.forEach(a=>{if(rnd()<.45)k.push(a)});if(!k.length)k.push(AWK[i%7]);if(i%3===0&&!k.includes('Think'))k.push('Think');S.opt[n]=k;
+    S.packets[n]=i%5===4?{script:'',photos:[],ev:[]}:{script:`Hi, we're ${names[i]}, team ${n}. `+[0,1,2].map(j=>lines[(i+j)%6]).join(' ')+' Thanks for listening, and we would love to show you our robot.',photos:['trifold-front.jpg','trifold-side.jpg'].slice(0,1+i%2),ev:['Sponsor email (names hidden)','Library STEM-night flyer','Budget summary'].slice(0,i%4)}});
+  buildPanels();
+  const tq=AWK.map(()=>rnd());
+  S.panels.forEach((p,pi)=>p.teams.forEach((n,ti)=>{const q=rnd();S.opt[n].forEach(a=>{
+    const base=Math.min(3,Math.max(0,q*2.6+tq[AWK.indexOf(a)]*.5+.4));
+    p.judges.forEach((j,ji)=>{if(pi===0&&ti>=3)return;if(pi===0&&ti===2&&ji>0)return;
+      const s=sc(a,n,j);s.v=s.v.map(()=>Math.max(0,Math.min(3,Math.round(base+(rnd()-.5)*1.8))));s.sub=true});
+    S.claims[`${a}|${n}`]=crits(awd(a)).map(()=>rnd()<.6);})}));
+  S.pages=[];
+}
+function blank(){S={mode:'blank',event:{name:'',start:'07:30',slot:12,gap:10,top:3},teams:[],judges:[],panels:[],opt:{},packets:{},scores:{},claims:{},asks:{},pages:[],h2h:{},final:{},me:null,as:null,warn:[]}}
+
+/* ---------- views ---------- */
+const TABS=[['setup','Setup'],['team','Team'],['judge','Judge'],['ja','Advisor'],['scripts','Scripts'],['data','Data']];
+function render(){
+  if(!S){$('#tabs').innerHTML='';$('#modeTag').hidden=true;$('#switchBtn').hidden=true;$('#main').innerHTML=vStart();return}
+  $('#switchBtn').hidden=false;$('#modeTag').hidden=false;$('#modeTag').textContent=S.mode==='sample'?'Sample event':(S.event.name||'Blank event');
+  $('#tabs').innerHTML=TABS.map(([k,l])=>`<button data-tab="${k}" class="${ui.tab===k?'on':''}">${l}</button>`).join('');
+  $('#main').innerHTML=({setup:vSetup,team:vTeam,judge:vJudge,ja:vJA,scripts:vScripts,data:vData})[ui.tab]();save();
+}
+function vStart(){return `<h1>Flipped interviews, independent scores, pinged finalists</h1>
+<p>Teams upload their presentation script, trifold photos and evidence before the event. Judges skim each packet for 3 minutes and spend the whole interview on questions. Each judge scores alone, the app flags disagreements, and the top teams are pinged for a second look. Everything stays on this device.</p>
+${(()=>{const x=load();return x&&x.panels?`<div class="start" style="grid-template-columns:1fr;margin-bottom:0"><button data-start="resume" style="min-height:0"><b>Continue your event</b><span class="small">${esc(x.event.name||"Untitled event")} · ${x.teams.length} teams · saved on this device</span></button></div>`:""})()}
+<div class="start"><button data-start="sample"><b>Explore a sample event</b><span class="small">16 invented teams with packets, 6 judges in 3 panels. Most scores are in; Panel 1 is still interviewing.</span></button>
+<button data-start="blank"><b>Start a blank event</b><span class="small">Paste teams and judges, collect packets, score and ping finalists for real.</span></button></div>
+<p class="small mute" style="margin-top:16px">Prototype: one device plays every role (team, judges, Judge Advisor). A real version would sync phones through a shared server. This process needs FIRST in Michigan's approval before use at an advancing event. Not affiliated with FIRST.</p>`}
+
+function vSetup(){
+  const e=S.event;
+  return `<h2>Event setup</h2><p class="small mute">Judge Advisor only. Changing teams or judges rebuilds panels and clears scores (packets and award choices are kept).</p>
+  <div class="g2"><div>
+  <div class="fld"><label for="evName">Event name</label><input type="text" id="evName" value="${esc(e.name)}"></div>
+  <div class="g2" style="gap:10px"><div class="fld"><label for="evStart">First interview</label><input type="time" id="evStart" value="${esc(e.start)}"></div>
+  <div class="fld"><label for="evSlot">Interview minutes <span class="hint">all Q&amp;A</span></label><input type="number" id="evSlot" min="10" max="20" value="${e.slot}"></div></div>
+  <div class="g2" style="gap:10px"><div class="fld"><label for="evGap">Minutes between <span class="hint">skim + scoring</span></label><input type="number" id="evGap" min="5" max="20" value="${e.gap}"></div>
+  <div class="fld"><label for="evTop">Shortlist size <span class="hint">teams per award</span><button type="button" class="info" data-tip="Shortlist size: for each award, this many of the highest-scoring teams make the shortlist and can be pinged for a second look. Only fully scored teams that meet every required criterion count, and ties at the cut are all included. Default 3." aria-label="About shortlist size" aria-expanded="false"><span>i</span></button></label><input type="number" id="evTop" min="1" max="8" step="1" value="${e.top||3}"></div></div>
+  <div class="fld"><label for="evTeams">Teams <span class="hint">one per line: number, name</span></label><textarea id="evTeams" placeholder="12345 Robo Raccoons">${esc(S.teams.map(t=>`${t.n} ${t.name}`).join('\n'))}</textarea></div>
+  <div class="fld"><label for="evJudges">Judges <span class="hint">name, TA / MCI / Any, conflict team numbers</span></label><textarea id="evJudges" placeholder="Pat L., TA, 12345">${esc(S.judges.map(j=>[j.name,j.pref,...j.conf].join(', ')).join('\n'))}</textarea></div>
+  <div class="btns"><button class="act" id="applySetup">Save and build panels</button></div>
+  ${ui.msg?`<p class="small warn" style="margin-top:8px">${esc(ui.msg)}</p>`:''}
+  </div><div><h3>Panels and schedule</h3>
+  ${S.panels.length?S.panels.map((p,i)=>`<div class="card"><b>Panel ${i+1}</b> · ${p.judges.map(id=>esc(judge(id).name)).join(', ')}
+  <table><tbody>${p.teams.map((n,k)=>`<tr><td class="r" style="width:80px">${slotTime(k)}</td><td><b>${n}</b> ${esc(team(n).name)}<br><span class="hint">${S.packets[n]?.script?'packet in':'no packet yet'} · ${(S.opt[n]||[]).join(', ')||'no awards chosen'}</span></td></tr>`).join('')}</tbody></table></div>`).join(''):'<p class="mute">Add teams and judges, then build panels.</p>'}
+  ${(S.warn||[]).map(w=>`<p class="small warn">${esc(w)}</p>`).join('')}</div></div>`;
+}
+
+const pkScript=s=>{const w=words(s);return s.trim()?`<span class="${w>700?'bad':'ok'} small">${w} words${w>700?', over 700':''}</span>`:'<span class="small mute">Missing: you\'ll present live instead. No penalty.</span>'};
+const phSrc=f=>typeof f==='string'?null:f.src;const phName=f=>typeof f==='string'?f:f.name;
+function vTeam(){
+  if(!S.teams.length)return `<h2>Team portal</h2><p>No teams yet. Add them in <b>Setup</b>.</p>`;
+  const n=S.as,t=team(n),pk=n?S.packets[n]:null;
+  const pick=`<div class="fld" style="max-width:360px"><label for="asSel">Viewing as team</label><select id="asSel"><option value="">Choose a team</option>${S.teams.map(x=>`<option value="${x.n}" ${x.n===n?'selected':''}>${x.n} ${esc(x.name)}</option>`).join('')}</select></div>`;
+  if(!n)return `<h2>Team portal</h2>${pick}`;
+  const pg=S.pages.filter(x=>x.n===n).pop(), wc=words(pk.script), p=panelOfTeam(n), k=p?p.teams.indexOf(n):-1;
+  const bring=(S.opt[n]||[]).filter(a=>awd(a).port);
+  return `${pick}
+  ${pg&&pg.s!=='Arrived'?`<div class="page" role="status"><b>Judges would like to see you</b><p class="small" style="margin:4px 0 8px">Please send 2–3 students to ${LOC} within 10 minutes. Sent ${esc(pg.t)}.</p>${pg.s==='Pinged'?`<button class="act" data-ack="${n}">We're on our way</button>`:'<span class="ok small">Acknowledged. Judges are expecting you.</span>'}</div>`:''}
+  <h2>${n} ${esc(t.name)}</h2>
+  <p class="card" style="margin:6px 0 12px"><b>Your interview:</b> ${p?`${slotTime(k)} · ${S.event.slot} minutes, all questions`:'not scheduled yet'}</p>
+  <p class="small mute">Packet due 3 days before the event. Teams never see scores, panels or rankings; after the event they see only the feedback form. Packets are deleted within 7 days.</p>
+  <div class="g2"><div>
+  <h3>1 · Awards you're entering</h3><p class="small mute" style="margin:0">Every team is still interviewed. Entering an award means judges score you on its published criteria.</p>
+  <div class="btns" style="margin:8px 0">${AWK.map(a=>{const on=(S.opt[n]||[]).includes(a);return `<button class="chip ${on?'on':''}" data-opt="${a}" aria-pressed="${on}">${on?'✓ ':''}${a}</button>`}).join('')}</div>
+  <h3 style="margin-top:16px">2 · Presentation script</h3>
+  <div class="fld"><label for="scr">What you'd say in the first 5 minutes <span class="hint">about 700 words max</span></label><textarea id="scr" style="min-height:180px">${esc(pk.script)}</textarea><span class="small ${wc>700?'bad':'mute'}" id="wc">${wc} words${wc>700?' — please trim to 700':''}</span></div>
+  </div><div>
+  <h3>3 · Trifold photos</h3>
+  ${pk.photos.length<3?`<div class="fld"><label for="ph">Add up to ${3-pk.photos.length} more phone photo${3-pk.photos.length>1?'s':''} <span class="hint">3 maximum</span></label><input type="file" id="ph" accept="image/*" multiple></div>`:'<p class="small warn">Maximum of 3 photos reached. Remove one to add another.</p>'}
+  ${ui.phMsg?`<p class="small warn">${esc(ui.phMsg)}</p>`:''}
+  <div class="thumbs">${pk.photos.map((f,i)=>`<div class="th">${phSrc(f)?`<button class="thb" data-view="${S.as}|${i}" aria-label="View photo ${i+1}"><img src="${phSrc(f)}" alt="Trifold photo ${i+1}"></button>`:`<span class="small mute">${esc(phName(f))} (sample, no image)</span>`}<button class="chip" data-phdel="${i}">Remove</button></div>`).join('')}</div>${pk.photos.length?'':'<p class="small mute">None yet. You can also just bring the trifold.</p>'}
+  <h3 style="margin-top:16px">4 · Evidence (up to 5)</h3>
+  ${pk.ev.length<5?`<div class="fld"><label for="evIn">Describe the item <span class="hint">e.g. sponsor email, outreach flyer</span></label><input type="text" id="evIn" maxlength="80"></div>
+  <div class="btns"><button id="evAdd">Add evidence</button></div>`:'<p class="small warn">Maximum of 5 items reached. Remove one to add another.</p>'}
+  ${pk.ev.map((x,i)=>`<div class="lr"><span class="t small">${esc(x)}</span><button class="chip" data-evdel="${i}">Remove</button></div>`).join('')}
+  <div class="card"><b>Packet check</b>
+  <div class="lr"><span class="t small">Script</span><span id="pkScript">${pkScript(pk.script)}</span></div>
+  <div class="lr"><span class="t small">Trifold</span><span class="small ${pk.photos.length?'ok':'mute'}">${pk.photos.length?pk.photos.length+' photo'+(pk.photos.length>1?'s':''):'Optional'}</span></div>
+  <div class="lr"><span class="t small">Evidence</span><span class="small ${pk.ev.length?'ok':'mute'}">${pk.ev.length?pk.ev.length+' item'+(pk.ev.length>1?'s':''):'Optional'}</span></div>
+  ${bring.length?`<p class="small" style="margin:8px 0 0">Bring a printed portfolio to the interview for ${bring.join(' and ')}${bring.includes('Control')?', plus your Control Award sheet':''}.</p>`:''}</div>
+  </div></div>`;
+}
+
+function vJudge(){
+  if(!S.panels.length)return `<h2>Judge</h2><p>No panels yet. Go to <b>Setup</b> first.</p>`;
+  const pick=`<div class="fld" style="max-width:360px"><label for="meSel">I am</label><select id="meSel"><option value="">Choose your name</option>${S.judges.map(j=>`<option value="${j.id}" ${j.id===S.me?'selected':''}>${esc(j.name)}</option>`).join('')}</select></div>`;
+  const p=panelOf(S.me);if(!p)return `<h2>Judge</h2>${pick}`;
+  if(ui.team&&p.teams.includes(ui.team))return pick+vScore(p);
+  return `${pick}<h2>Panel ${S.panels.indexOf(p)+1}</h2><p class="small mute">With ${sent(p.judges.filter(j=>j!==S.me).map(j=>esc(judge(j).name)).join(', ')||'no one')}Skim each packet in the gap before the team arrives.</p>
+  ${p.teams.map((n,k)=>{const aws=S.opt[n]||[];const mine=aws.filter(a=>S.scores[`${a}|${n}|${S.me}`]?.sub).length;
+   return `<div class="lr"><span class="t"><span class="num">${n}</span> ${esc(team(n).name)}<br><span class="small mute">${slotTime(k)} · ${aws.length?aws.join(', '):'no awards entered'}</span> · <span class="status ${aws.length&&mine===aws.length?'ok':mine?'warn':'mute'}">${aws.length?`${mine} of ${aws.length} scored`:'interview only'}</span></span><button class="chip ${aws.length&&mine===aws.length?'':'act'}" data-open="${n}">${aws.length&&mine===aws.length?'Review':'Open'}</button></div>`}).join('')}`;
+}
+function vScore(p){
+  const n=ui.team,aws=S.opt[n]||[],pk=S.packets[n];
+  if(!aws.includes(ui.award))ui.award=aws[0]||null;
+  const a=ui.award?awd(ui.award):null;
+  const head=`<div class="btns" style="margin:4px 0 10px"><button data-back>← All teams</button></div><h2><span class="num" style="font-size:34px">${n}</span> ${esc(team(n).name)}</h2>`;
+  const skim=`<div class="skim"><h3>Packet skim · about 3 minutes</h3>
+   ${pk.script.trim()?`<div class="script">${esc(pk.script)}</div>`:'<p class="small mute">No script submitted: this team will present live for the first 5 minutes.</p>'}
+   <p class="small" style="margin:8px 0 0"><b>Trifold:</b> ${pk.photos.length?pk.photos.map(f=>esc(phName(f))).join(', '):'none uploaded'} · <b>Evidence:</b> ${pk.ev.length?pk.ev.map(esc).join(' · '):'none'}</p>${pk.photos.some(phSrc)?`<div class="thumbs">${pk.photos.map((f,i)=>phSrc(f)?`<button class="thb" data-view="${n}|${i}" aria-label="View photo ${i+1}"><img src="${phSrc(f)}" alt="Trifold photo ${i+1}"></button>`:'').join('')}</div>`:''}</div>`;
+  if(!a)return head+skim+'<p>This team entered no awards. Interview them as usual; they can still be considered for Judges\' Choice.</p>';
+  const cs=crits(a),ck=`${a.k}|${n}`,cl=S.claims[ck]||(S.claims[ck]=cs.map(()=>false)),ak=`${a.k}|${n}`,asks=S.asks[ak]||(S.asks[ak]=[]);
+  const mine=sc(a.k,n,S.me),R=result(a.k,n),others=p.judges.filter(j=>j!==S.me);
+  const othersDone=others.every(j=>S.scores[`${a.k}|${n}|${j}`]?.sub);
+  const reveal=mine.sub&&othersDone;
+  const verdict=i=>{const v=R.per[i];return cl[i]?(v>=2?'<span class="ok">Claimed → confirmed live</span>':v<=1?'<span class="bad">Claimed, not backed up live</span>':'<span class="warn">Claimed, partly shown</span>'):(v>=2?'<span class="ok">Not in packet, shown live</span>':'<span class="mute">Not claimed</span>')};
+  return head+`<div class="awc">${aws.map(x=>{const d=S.scores[`${x}|${n}|${S.me}`]?.sub;return `<button class="chip ${x===a.k?'on':''}" data-aw="${x}">${d?'✓ ':''}${x}</button>`}).join('')}</div>
+  ${skim}
+  <h3>1 · What does the packet claim for ${a.k}?</h3>
+  ${cs.map((c,i)=>`<div class="lr"><span class="t small">${esc(c.c)}</span><span class="btns"><button class="chip ${cl[i]?'on':''}" data-claim="${i}" data-set="1">Claimed</button><button class="chip ${!cl[i]?'on':''}" data-claim="${i}" data-set="0">Not in packet</button></span></div>`).join('')}
+  <h3 style="margin-top:16px">2 · Questions to ask</h3>
+  ${cs.map((c,i)=>{const on=asks.includes(i);return `<div class="lr"><span class="t small"><b>${esc(c.c)}</b><br><span class="hint">${cl[i]?'Claimed in packet: ask them to go deeper':'Not in packet: ask if they have anything'}</span></span><button class="chip ${on?'on':''}" data-ask="${i}" aria-pressed="${on}">${on?'✓ Will ask':'Ask this'}</button></div>`}).join('')}
+  <h3 style="margin-top:16px">3 · Your scores <span class="hint">score what students say live, not the packet</span></h3>
+  ${cs.map((c,i)=>`<div class="crit"><div class="q"><span class="tag ${c.r?'req':'enc'}">${c.r?'REQUIRED':'Encouraged'}</span>${esc(c.c)}</div><div class="btns">${BK.map((b,v)=>`<button class="chip ${mine.v[i]===v?'on':''}" data-sc="${i}" data-v="${v}" ${mine.sub?'disabled':''}>${b}</button>`).join('')}</div></div>`).join('')}
+  <div class="btns" style="margin-top:10px">${mine.sub?'<button data-unsub>Edit my scores</button>':`<button class="act" data-sub ${mine.v.some(v=>v===null)?'disabled':''}>Submit my scores</button>`}</div>
+  ${!mine.sub&&mine.v.some(v=>v===null)?'<p class="small mute" style="margin-top:6px">Score every criterion to submit.</p>':''}
+  <div class="card"><h3>4 · Panel comparison</h3>
+  ${!mine.sub?'<p class="small mute">Hidden until you submit, so your panel-mate can\'t anchor you.</p>':!othersDone?`<p class="small mute">Waiting for ${others.filter(j=>!S.scores[`${a.k}|${n}|${j}`]?.sub).map(j=>esc(judge(j).name)).join(', ')}.</p>${S.mode==='sample'?`<button class="chip" data-sim="${a.k}|${n}">Simulate panel-mate submitting</button>`:'<p class="small mute">Testing alone? Switch <b>I am</b> to your panel-mate and score as them.</p>'}`:
+   `<table><thead><tr><th>Criterion</th>${p.judges.map(j=>`<th class="r">${esc(judge(j).name.split(' ')[0])}</th>`).join('')}<th>Packet vs live</th></tr></thead><tbody>
+   ${cs.map((c,i)=>`<tr><td class="small">${esc(c.c)}${R.flags.includes(i)?'<br><span class="bad">2+ buckets apart: calibrate</span>':''}</td>${p.judges.map(j=>`<td class="r">${BK[S.scores[`${a.k}|${n}|${j}`].v[i]]}</td>`).join('')}<td class="small">${verdict(i)}</td></tr>`).join('')}</tbody></table>
+   <p class="small" style="margin-top:8px">${R.flags.length?'Each judge says what they heard in one sentence, then edits their scores if they change their mind. ':'<span class="ok">Within one bucket everywhere: no discussion needed.</span> '}Average <b>${R.avg.toFixed(2)}</b> of 3 · Required floor ${R.gate?'<span class="ok">met</span>':'<span class="bad">not met: not eligible</span>'}</p>`}</div>`;
+}
+
+function vJA(){
+  if(!S.panels.length)return `<h2>Advisor</h2><p>No panels yet. Go to <b>Setup</b> first.</p>`;
+  const a=ui.jaAward||(ui.jaAward='Sustain');const rows=board(a),short=shortlist(a),ord=order(a),h=S.h2h[a];
+  const st=n=>S.pages.filter(x=>x.n===n).pop();
+  const prog=AWK.map(k=>{const b=board(k);return `<tr><td>${k}</td><td class="r">${b.length}</td><td class="r">${b.filter(r=>r.done).length}</td><td class="r">${shortlist(k).length}</td></tr>`}).join('');
+  let hh='';
+  if(h){const [x,y]=h.q[h.i];hh=`<div class="cmp"><b>Head-to-head ${h.i+1} of ${h.q.length}</b><p class="small" style="margin:4px 0 8px">After second interviews: which team better fits ${a}?</p>
+   <div class="btns"><button class="act" data-w="${x}">${x} ${esc(team(x).name)}</button><button class="act" data-w="${y}">${y} ${esc(team(y).name)}</button></div><button class="chip" data-h2hx style="margin-top:8px">Cancel</button></div>`}
+  const rec=S.alloc?S.alloc.filter(r=>r.t).map(r=>`${r.a}: ${r.t} ${team(r.t).name}`).join('\n'):'';
+  return `<h2>Judge Advisor</h2>
+  <div class="g2"><div><h3>Scoring progress</h3><table><thead><tr><th>Award</th><th class="r">Entered</th><th class="r">Fully scored</th><th class="r">Shortlist</th></tr></thead><tbody>${prog}</tbody></table></div>
+  <div><h3>Ping log</h3>${S.pages.length?S.pages.slice().reverse().slice(0,8).map(x=>`<div class="lr"><span class="t small"><b>${x.n}</b> ${esc(team(x.n).name)} · ${esc(x.a)}</span><span class="small ${x.s==='Arrived'?'ok':'warn'}">${esc(x.s)} ${esc(x.t)}</span></div>`).join(''):'<p class="small mute">No pings yet. Pings show on the team\'s phone and the pit display.</p>'}</div></div>
+  <h3 style="margin-top:18px">Award board<button type="button" class="info" data-tip="Shortlist: the top ${topN()} fully scored teams for each award, ties included. Change the size in Setup. A team below the floor on any required criterion is left out, however high its average." aria-label="About the shortlist" aria-expanded="false"><span>i</span></button></h3>
+  <div class="awc">${AWK.map(k=>`<button class="chip ${k===a?'on':''}" data-jaaw="${k}">${k}</button>`).join('')}</div>
+  <div class="g2"><div>
+  ${rows.length?`<table><thead><tr><th>Team</th><th class="r">Avg</th><th>Status</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${r.n}</b><br><span class="hint">${esc(team(r.n).name)}</span></td><td class="r">${r.subs?r.avg.toFixed(2):'–'}</td><td class="small">${!r.done?`<span class="mute">Awaiting scores (${r.subs}/${r.need})</span>`:!r.gate?'<span class="bad">Below required floor</span>':short.includes(r.n)?'<span class="ok">Shortlist</span>':'Backup'}${r.flags.length?' <span class="warn">· calibrate</span>':''}</td></tr>`).join('')}</tbody></table>`:'<p class="mute">No team entered this award.</p>'}
+  </div><div>
+  <h3>Ping the shortlist</h3>
+  ${short.length?short.map(n=>{const s=st(n);const lab=!s||s.s==='Arrived'?'Ping team':s.s==='Pinged'?'Mark acknowledged':'Mark arrived';return `<div class="lr"><span class="t"><b>${n}</b> ${esc(team(n).name)}<br><span class="small ${s?s.s==='Arrived'?'ok':'warn':'mute'}">${s?`${s.s} ${s.t} · ${esc(s.a)}`:'Not pinged'}</span></span><button class="chip" data-page="${n}">${lab}</button></div>`}).join(''):'<p class="small mute">Nobody shortlisted yet.</p>'}
+  <h3 style="margin-top:16px">Final order</h3>
+  ${ord.length?`<ol>${ord.map(n=>`<li><b>${n}</b> ${esc(team(n).name)}</li>`).join('')}</ol><p class="small mute">${S.final[a]?.length?'Set by head-to-head.':'By average until you run head-to-head.'}</p>`:''}
+  ${ord.length>1&&!h?`<button class="act" data-h2h>${S.final[a]?.length?'Redo':'Start'} head-to-head</button>`:''}${hh}
+  </div></div>
+  <h3 style="margin-top:20px">Allocate awards</h3><p class="small mute">Inspire candidates are shortlisted for Think, a TA award and an MCI award, ranked by the sum of those ranks. Then 1st and 2nd place per award, each team named once, using the shortlist first and then backups. Clashes are flagged, not decided.</p>
+  <button class="act" id="runAlloc">${S.alloc?'Re-run allocation':'Run allocation'}</button>
+  ${S.alloc?`<div class="card"><table><tbody>${S.alloc.map(r=>`<tr><td style="width:40%"><b>${esc(r.a)}</b></td><td>${r.t?`${r.t} ${esc(team(r.t).name)}`:'<span class="bad">No eligible team left</span>'}${r.f?`<div class="small warn">${esc(r.f)}</div>`:''}</td></tr>`).join('')}</tbody></table></div>
+  <h3>Final winners list</h3><p class="small mute">Copy this into the Event Portal's Awards Manager, so no team number is copied by hand.</p><textarea id="recTxt" readonly style="min-height:150px">${esc(rec)}</textarea><div class="btns" style="margin-top:6px"><button id="copyRec">Copy winners list</button><span class="small mute" id="copyMsg" style="align-self:center"></span></div>
+  <h3 style="margin-top:18px">Award scripts</h3><p class="small mute">Next, the interviewing judges write scripts for the Inspire winners and each 1st-place winner, with an optional AI prompt.</p><button class="act" data-tab="scripts">Write award scripts →</button>`:''}`;
+}
+const baseAward=l=>l.startsWith('Inspire')?'Inspire':l.startsWith("Judges")?"Judges' Choice":l.split(' ')[0];
+const placeOf=l=>(l.match(/(1st|2nd|3rd)/)||[])[1]||'1st';
+function winners(){if(!S.alloc)return [];return S.alloc.filter(r=>r.t&&(r.a.startsWith('Inspire')||r.a.endsWith('1st'))).map(r=>({label:r.a,t:r.t}))}
+const NUMW=['zero','one','two','three','four','five','six','seven','eight','nine','ten'];
+const nword=(n,cap)=>{const w=n<=10?NUMW[n]:String(n);return cap?w[0].toUpperCase()+w.slice(1):w};
+const splitS=t=>t.trim().split(/(?<=[.!?])\s+|\n+/).map(s=>s.trim()).filter(Boolean);
+function scriptChecks(w,txt){const out=[];if(!txt.trim())return out;
+  const sents=splitS(txt),n=sents.length,last=sents[n-1]||'',num=String(w.t),nm=(team(w.t).name||'').toLowerCase();
+  const names=s=>s.includes(num)||(nm.length>2&&s.toLowerCase().includes(nm));
+  const early=sents.slice(0,-1).filter(names).length;
+  if(early)out.push(['bad',`${nword(early,1)} sentence${early>1?'s':''} before the reveal name${early>1?'':'s'} the team. Save the name and number for the last sentence.`]);
+  if(!last.includes(num))out.push(['warn','The last sentence should announce the team number.']);
+  if(n<3||n>6)out.push(['warn',`${nword(n,1)} sentence${n===1?'':'s'}. Aim for about four short ones.`]);
+  const noPun=sents.slice(0,-1).filter(s=>!(s.match(/\b[A-Z][A-Z'-]{2,}\b/g)||[]).some(x=>!['FIRST','FTC','FRC','STEM','CAD','AI','PID'].includes(x))).length;
+  if(noPun)out.push(['warn',`${nword(noPun,1)} sentence${noPun>1?'s':''} before the reveal ${noPun>1?'have':'has'} no ALL-CAPS pun on the team name.`]);
+  const long=sents.filter(s=>(s.match(/\S+/g)||[]).length>28).length;if(long)out.push(['warn',`${nword(long,1)} long sentence${long>1?'s':''}: shorter reads better over a gym PA.`]);
+  if(!out.length)out.push(['ok','Reads like a good script. Read it aloud once before submitting.']);return out}
+const chkHtml=l=>l.length?`<ul class="chk">${l.map(([c,m])=>`<li class="small ${c}">${esc(m)}</li>`).join('')}</ul>`:'';
+const RULES=(n,name,ann)=>`STEP 1 · LOOK UP THE TEAM
+Search the web for FIRST Tech Challenge Team ${n} "${name}" (for example the team page on ftc-events.firstinspires.org or ftcscout.org, and the team's own website or social media). Note only team-level public facts: team name, mascot, robot name, school or club, town, rookie year. Never use individual students' names or personal details. If you can't browse the web, build the clues from the team name alone and tell me so.
+
+STEP 2 · BRAINSTORM PUNS
+Before writing, list 10 puns or plays on words built from the team name (and its mascot or robot name, if any). Next to each, note which part of the name it comes from. Keep only puns that a listener who knows the team name would recognize right away. Example for a team called "Robo Warriors": ARMORED UP, WAR CHEST, CHARGED INTO BATTLE, BATTLE-TESTED.
+
+STEP 3 · WRITE THE SCRIPT
+1. EVERY sentence except the final announcement must contain at least one obvious pun on the team name, written in ALL CAPS so the emcee knows to stress it. No sentence without one.
+2. Build suspense: never say the full team name, number or town before the final sentence. Single words from the name may appear in a different sense (for example "FREE" for a team called Gluten Free), in ALL CAPS.
+3. About 4 short sentences, easy to read aloud in a loud gym. No sentence over about 25 words.
+4. End with exactly this sentence, not in capitals: "${ann}"
+5. What the team accomplished must come from the judges' notes above, not from the web. Use the web only for name-based puns. Don't invent numbers or quotes.
+6. Celebrate the students warmly. Do not compare them with other teams or mention rankings, scores or judging discussions.
+7. Plain words, no jargon the audience won't know.
+
+STEP 4 · CHECK YOUR WORK
+Before answering, check each script sentence by sentence. If any sentence before the final one has no ALL-CAPS pun, rewrite it. Show the pun list, then the two scripts.
+
+Give me 2 different drafts. Keep each under 90 words.`;
+function buildPrompt(w){
+  const aw=baseAward(w.label),pl=placeOf(w.label),t=team(w.t),pk=S.packets[w.t]||{script:'',ev:[]};
+  const rel=aw==='Inspire'?(S.opt[w.t]||[]):[aw];
+  const facts=[];rel.forEach(k=>{const A=awd(k),R=result(k,w.t);if(!R||!R.subs)return;const cl=S.claims[`${k}|${w.t}`]||[];
+    crits(A).forEach((c,i)=>{if(R.per[i]>=2)facts.push(`- ${c.c}${cl[i]?' (claimed in their packet and confirmed live)':' (shown live)'}`)})});
+  const scr=pk.script.trim().split(/\s+/).slice(0,160).join(' ');
+  const ann=aw==='Inspire'?(pl==='1st'?`The Inspire Award goes to Team ${w.t}, ${t.name}!`:`The ${pl}-place Inspire Award goes to Team ${w.t}, ${t.name}!`):`The ${aw} Award goes to Team ${w.t}, ${t.name}!`;
+  return `You are helping a volunteer judge at a FIRST Tech Challenge robotics event (middle school students) write a short award script. The emcee will read it aloud in a loud gym during the awards ceremony.
+
+AWARD: ${aw}${pl!=='1st'?` (${pl} place)`:''}
+WHAT THE AWARD RECOGNIZES: ${DESC[aw]||''}
+
+WHAT THE JUDGES CONFIRMED (use only these facts about the team's work):
+${facts.length?facts.join('\n'):'- (no criteria scored Mid or High; keep the praise general)'}
+${pk.ev.length?`- Evidence the team provided: ${pk.ev.join('; ')}`:''}
+
+THE TEAM'S OWN PRESENTATION SCRIPT (you may draw details from it, but prefer what judges confirmed):
+${scr?`"${scr}${pk.script.trim().split(/\s+/).length>160?' …':''}"`:'(none submitted)'}
+
+${RULES(w.t,t.name,ann)}`}
+function vScripts(){
+  const w=winners();S.scripts=S.scripts||{};
+  if(!w.length)return `<h2>Award scripts</h2><p>No winners yet. In <b>Advisor</b>, run allocation first. Scripts are written for the three Inspire winners and each award's 1st-place winner.</p>`;
+  const st={draft:['mute','Draft'],submitted:['warn','Submitted, waiting for JA'],approved:['ok','Approved by JA'],back:['bad','Sent back by JA']};
+  const counts=w.reduce((c,x)=>{const s=(S.scripts[x.label]||{}).status||'draft';c[s]=(c[s]||0)+1;return c},{});
+  return `<h2>Award scripts</h2>
+  <p class="small mute">One script each for the three Inspire winners and every award's 1st-place winner. A judge who interviewed the team writes it; the Judge Advisor approves it. The optional AI prompt shares only this team's notes and uses the web only for wordplay on the team's name, after awards are decided. Check your event's guidance on AI tools first.</p>
+  <p class="small"><span class="ok">${counts.approved||0} approved</span> · <span class="warn">${counts.submitted||0} waiting</span> · <span class="mute">${(counts.draft||0)+(counts.back||0)} to write</span> of ${w.length}</p>
+  ${w.map((x,i)=>{const s=S.scripts[x.label]||(S.scripts[x.label]={text:'',status:'draft',note:''});const p=panelOfTeam(x.t);const who=p?p.judges.map(id=>judge(id).name).join(', '):'';const [cl,lab]=st[s.status];
+   return `<div class="card" id="sc-${i}"><div class="lr" style="border:0;padding-top:0"><span class="t"><b>${esc(x.label)}</b><br><span class="num" style="font-size:20px">${x.t}</span> ${esc(team(x.t).name)}<br><span class="hint">Interviewed by ${esc(who)}</span></span><span class="status ${cl}">${lab}</span></div>
+   ${s.status==='back'&&s.note?`<p class="small bad">JA note: ${esc(s.note)}</p>`:''}
+   <div class="btns"><button class="chip" data-prompt="${i}">${ui.prompt===i?'Hide AI prompt':'Build AI prompt'}</button></div>
+   ${ui.prompt===i?`<div class="fld"><label for="pr-${i}">Prompt <span class="hint">copy into your AI tool, then paste the best draft below and edit it</span></label><textarea id="pr-${i}" readonly style="min-height:220px;font-size:14px">${esc(buildPrompt(x))}</textarea><div class="btns"><button class="chip" data-cpp="${i}">Copy prompt</button><span class="small mute" id="cpm-${i}" style="align-self:center"></span></div></div>`:''}
+   <div class="fld"><label for="st-${i}">Announcement script <span class="hint">about 4 short sentences, an ALL-CAPS pun on the team name in each, the name itself only in the last</span></label><textarea id="st-${i}" data-stx="${i}" ${s.status==='approved'||s.status==='submitted'?'readonly':''}>${esc(s.text)}</textarea></div>
+   <div id="chk-${i}">${chkHtml(scriptChecks(x,s.text))}</div>
+   <div class="btns" style="margin-top:8px">
+   ${s.status==='draft'||s.status==='back'?`<button class="act" data-ssub="${i}" ${s.text.trim()?'':'disabled'}>Submit to JA</button>`:''}
+   ${s.status==='submitted'?`<button class="act" data-sapp="${i}">JA: approve</button><button data-sback="${i}">JA: send back</button>`:''}
+   ${s.status==='approved'||s.status==='submitted'?`<button data-sedit="${i}">Edit again</button>`:''}</div>
+   ${ui.backing===i?`<div class="fld"><label for="bn-${i}">What should change?</label><input type="text" id="bn-${i}" maxlength="140"><div class="btns"><button class="pri" data-sbackgo="${i}">Send back</button></div></div>`:''}
+   </div>`}).join('')}
+  <h3>Emcee packet</h3><p class="small mute">Approved scripts in ceremony order, for the emcee only. Shared only with the emcee, Event Director and scorekeeper until the ceremony.</p>
+  <textarea id="emcee" readonly style="min-height:160px">${esc(w.filter(x=>S.scripts[x.label]?.status==='approved').map(x=>`${x.label.toUpperCase()}\n${S.scripts[x.label].text.trim()}`).join('\n\n'))}</textarea>
+  <div class="btns" style="margin-top:6px"><button id="copyEm">Copy emcee packet</button><span class="small mute" id="emMsg" style="align-self:center"></span></div>`;
+}
+function vData(){
+  return `<h2>Backup and restore</h2><p>Everything lives on this device only. Packets and scores are confidential and contain student information: don't paste them anywhere public, and delete them within 7 days of the event.</p>
+  <div class="fld"><label for="bk">Event backup</label><textarea id="bk" style="min-height:160px">${esc(JSON.stringify(S))}</textarea></div>
+  <div class="btns"><button id="copyBk">Copy backup</button><button id="restoreBk">Restore from text above</button><button id="wipe" style="border-color:var(--red);color:var(--red)">Delete this event</button></div><p class="small mute" id="bkMsg"></p>`;
+}
+
+function ask(html,yes,label){$('#modalBox').innerHTML=html+`<div class="btns" style="margin-top:14px"><button class="act" id="mYes">${label||'Yes'}</button><button id="mNo">Cancel</button></div>`;$('#modal').classList.add('show');
+  $('#mYes').onclick=e=>{e.stopPropagation();$('#modal').classList.remove('show');yes()};$('#mNo').onclick=e=>{e.stopPropagation();$('#modal').classList.remove('show')};$('#mYes').focus()}
+
+function tipClose(){const p=document.getElementById('tipPop');if(p)p.hidden=true;document.querySelectorAll('.info[aria-expanded=true]').forEach(x=>x.setAttribute('aria-expanded','false'))}
+function tipOpen(b){let p=document.getElementById('tipPop');if(!p){p=document.createElement('div');p.id='tipPop';p.setAttribute('role','tooltip');document.body.appendChild(p)}
+  tipClose();p.textContent=b.dataset.tip;p.hidden=false;b.setAttribute('aria-expanded','true');
+  const r=b.getBoundingClientRect(),w=p.offsetWidth,h=p.offsetHeight,vw=document.documentElement.clientWidth;
+  let x=Math.min(Math.max(12,r.left+r.width/2-w/2),vw-w-12),y=r.bottom+6;if(y+h>innerHeight-8)y=Math.max(8,r.top-h-6);p.style.left=x+'px';p.style.top=y+'px'}
+document.addEventListener('click',e=>{const b=e.target.closest('.info');if(b){e.stopImmediatePropagation();return b.getAttribute('aria-expanded')==='true'?tipClose():tipOpen(b)}
+  if(!e.target.closest('#tipPop'))tipClose()},true);
+addEventListener('scroll',tipClose,{passive:true});addEventListener('resize',tipClose);
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.start==='resume'){const x=load();if(x&&x.panels){S=x;ui={tab:x.panels.length?'judge':'setup',team:null,award:null,msg:''};if(false)ui.award='Think';}return render()}
+  if(d.start==='blank'&&load()&&!d.ok)return ask('<h3>Start a new blank event?</h3><p class="small">This replaces the event saved on this device. Copy a backup from its Data tab first if you need it.</p>',()=>{b.dataset.ok='1';b.click()},'Start new');
+  if(d.start){d.start==='sample'?sample():blank();ui={tab:d.start==='sample'?'judge':'setup',team:null,award:null,msg:''};if(d.start==='sample'){ui.team=null}return render()}
+  if(b.id==='switchBtn'){S=null;ui.prompt=null;ui.backing=null;render();return scrollTo(0,0)}
+  if(!S)return;
+  if(d.tab){ui.tab=d.tab;ui.msg='';return render()}
+  if(b.id==='applySetup'){const teams=parseTeams($('#evTeams').value),judges=parseJudges($('#evJudges').value);
+    const K=x=>JSON.stringify(x),same=S.panels.length&&K(teams.map(t=>[t.n,t.name]))===K(S.teams.map(t=>[t.n,t.name]))&&K(judges.map(j=>[j.name,j.pref,j.conf]))===K(S.judges.map(j=>[j.name,j.pref,j.conf]));
+    if(same){Object.assign(S.event,{name:$('#evName').value.trim(),start:$('#evStart').value||'07:30',slot:Math.max(10,+$('#evSlot').value||12),gap:Math.max(5,+$('#evGap').value||10),top:Math.min(8,Math.max(1,Math.round(+$('#evTop').value)||3))});S.alloc=null;ui.msg='Saved. Panels, packets and scores kept.';return render()}
+
+    const go=()=>{Object.assign(S.event,{name:$('#evName').value.trim(),start:$('#evStart').value||'07:30',slot:Math.max(10,+$('#evSlot').value||12),gap:Math.max(5,+$('#evGap').value||10),top:Math.min(8,Math.max(1,Math.round(+$('#evTop').value)||3))});S.teams=teams;S.judges=judges;
+      if(judges.length<2){ui.msg='Add at least 2 judges: no judge scores alone.';S.panels=[];return render()}buildPanels();ui.msg=`Built ${S.panels.length} panel${S.panels.length===1?'':'s'} for ${teams.length} team${teams.length===1?'':'s'}.`;if(!judge(S.me))S.me=null;if(!teams.find(t=>t.n===S.as))S.as=null;render()};
+    if(S.panels.length){const has=Object.values(S.scores||{}).some(x=>x.sub);return ask(`<h3>Rebuild panels?</h3><p class="small">Teams or judges changed, so panels and the interview schedule will be rebuilt.${has?' This also clears every score, ping and final order.':' Packets and award choices are kept.'}</p>`,go,'Rebuild')}return go()}
+  const n=S.as;
+  if(d.opt){const l=S.opt[n]||(S.opt[n]=[]);S.opt[n]=l.includes(d.opt)?l.filter(x=>x!==d.opt):[...l,d.opt];return render()}
+  if(d.view){const [tn,i]=d.view.split('|');const f=S.packets[+tn].photos[+i];$('#modalBox').innerHTML=`<div class="big"><img src="${phSrc(f)}" alt="Trifold photo"></div><div class="btns" style="margin-top:10px"><button id="mNo">Close</button></div>`;$('#modalBox').style.maxWidth='900px';$('#modal').classList.add('show');$('#mNo').onclick=ev=>{ev.stopPropagation();$('#modal').classList.remove('show');$('#modalBox').style.maxWidth=''};return}
+  if(d.phdel){ui.phMsg='';S.packets[n].photos.splice(+d.phdel,1);return render()}
+  if(b.id==='evAdd'){const v=$('#evIn').value.trim();if(v&&S.packets[n].ev.length<5)S.packets[n].ev.push(v);return render()}
+  if(d.evdel){S.packets[n].ev.splice(+d.evdel,1);return render()}
+  if(d.ack){const pg=S.pages.filter(x=>x.n===+d.ack).pop();if(pg){S.pages.push({...pg,s:'Acknowledged',t:now()})}return render()}
+  if(d.open){ui.team=+d.open;ui.award=null;render();return scrollTo(0,0)}
+  if('back' in d){ui.team=null;return render()}
+  if(d.aw){ui.award=d.aw;return render()}
+  if(d.claim){S.claims[`${ui.award}|${ui.team}`][+d.claim]=d.set==='1';return render()}
+  if(d.ask){const k=`${ui.award}|${ui.team}`,i=+d.ask,l=S.asks[k];S.asks[k]=l.includes(i)?l.filter(x=>x!==i):[...l,i];return render()}
+  if(d.sc){sc(ui.award,ui.team,S.me).v[+d.sc]=+d.v;return render()}
+  if('sub' in d){sc(ui.award,ui.team,S.me).sub=true;S.alloc=null;return render()}
+  if('unsub' in d){sc(ui.award,ui.team,S.me).sub=false;S.alloc=null;return render()}
+  if(d.sim){const [a,t]=d.sim.split('|');const p=panelOfTeam(+t);const mine=sc(a,+t,S.me);p.judges.filter(j=>j!==S.me).forEach((j,i)=>{const s=sc(a,+t,j);s.v=mine.v.map((v,k)=>Math.max(0,Math.min(3,v+((k+i)%3===0?-2:(k%2?1:0)))));s.sub=true});return render()}
+  if(d.jaaw){ui.jaAward=d.jaaw;return render()}
+  if(d.page){const t=+d.page,cur=S.pages.filter(x=>x.n===t).pop();const nx=!cur||cur.s==='Arrived'?'Pinged':cur.s==='Pinged'?'Acknowledged':'Arrived';S.pages.push({n:t,a:ui.jaAward,s:nx,t:now()});return render()}
+  if('h2h' in d){const s=order(ui.jaAward),q=[];for(let i=0;i<s.length;i++)for(let j=i+1;j<s.length;j++)q.push([s[i],s[j]]);for(let i=q.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[q[i],q[j]]=[q[j],q[i]]}
+    S.h2h[ui.jaAward]={q,i:0,w:Object.fromEntries(s.map(x=>[x,0]))};return render()}
+  if('h2hx' in d){S.h2h[ui.jaAward]=null;return render()}
+  if(d.w){const h=S.h2h[ui.jaAward];h.w[d.w]++;h.i++;if(h.i>=h.q.length){const base=order(ui.jaAward);S.final[ui.jaAward]=Object.keys(h.w).map(Number).sort((x,y)=>h.w[y]-h.w[x]||base.indexOf(x)-base.indexOf(y));S.h2h[ui.jaAward]=null;S.alloc=null}return render()}
+  if(b.id==='runAlloc'){S.alloc=allocate();return render()}
+  if(b.id==='copyRec'){navigator.clipboard?.writeText($('#recTxt').value).then(()=>$('#copyMsg').textContent='Copied',()=>{$('#recTxt').select();$('#copyMsg').textContent='Selected; copy it manually'});return}
+  if(d.prompt!==undefined){const i=+d.prompt;ui.prompt=ui.prompt===i?null:i;return render()}
+  if(d.cpp!==undefined){const i=+d.cpp,ta=$('#pr-'+i);navigator.clipboard?.writeText(ta.value).then(()=>$('#cpm-'+i).textContent='Copied',()=>{ta.select();$('#cpm-'+i).textContent='Selected; copy it manually'});return}
+  const W=winners(),sKey=i=>W[+i]?.label;
+  if(d.ssub!==undefined){const s=S.scripts[sKey(d.ssub)];s.status='submitted';s.note='';return render()}
+  if(d.sapp!==undefined){S.scripts[sKey(d.sapp)].status='approved';return render()}
+  if(d.sback!==undefined){ui.backing=+d.sback;return render()}
+  if(d.sbackgo!==undefined){const s=S.scripts[sKey(d.sbackgo)];s.note=($('#bn-'+d.sbackgo)||{}).value||'';s.status='back';ui.backing=null;return render()}
+  if(d.sedit!==undefined){S.scripts[sKey(d.sedit)].status='draft';return render()}
+  if(b.id==='copyEm'){navigator.clipboard?.writeText($('#emcee').value).then(()=>$('#emMsg').textContent='Copied',()=>{$('#emcee').select();$('#emMsg').textContent='Selected; copy it manually'});return}
+  if(b.id==='copyBk'){navigator.clipboard?.writeText($('#bk').value).then(()=>$('#bkMsg').textContent='Copied.',()=>{$('#bk').select();$('#bkMsg').textContent='Selected; copy it manually.'});return}
+  if(b.id==='restoreBk'){try{const x=JSON.parse($('#bk').value);if(!x.teams||!x.panels)throw 0;S=x;ui.tab='judge';render()}catch(err){$('#bkMsg').textContent='That text is not a valid backup.'}return}
+  if(b.id==='wipe')return ask('<h3>Delete this event?</h3><p class="small">Removes all packets, scores and pages from this device. This cannot be undone.</p>',()=>{S=null;try{localStorage.removeItem(KEY)}catch(e){}render()},'Delete');
+});
+document.addEventListener('change',e=>{const t=e.target;if(!S)return;
+  if(t.id==='meSel'){S.me=t.value||null;ui.team=null;return render()}
+  if(t.id==='asSel'){S.as=t.value?+t.value:null;ui.phMsg='';return render()}
+  if(t.id==='ph'){const pk=S.packets[S.as],files=[...t.files],room=3-pk.photos.length,take=files.slice(0,room);ui.phMsg=files.length>room?`Only the first ${room} added: the limit is 3 photos.`:'';
+    Promise.all(take.map(f=>new Promise(res=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,720/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);res({name:f.name,src:c.toDataURL('image/jpeg',.7)})};im.onerror=()=>res({name:f.name,src:null});im.src=r.result};r.onerror=()=>res({name:f.name,src:null});r.readAsDataURL(f)}))).then(list=>{list.forEach(x=>pk.photos.push(x.src?x:x.name));render()});return}
+});
+document.addEventListener('input',e=>{const t=e.target;if(!S)return;
+  if(t.dataset.stx!==undefined){const i=+t.dataset.stx,w=winners()[i];if(!w)return;S.scripts[w.label].text=t.value;const c=$('#chk-'+i);if(c)c.innerHTML=chkHtml(scriptChecks(w,t.value));const sb=document.querySelector(`[data-ssub="${i}"]`);if(sb)sb.disabled=!t.value.trim();save()}
+  if(t.id==='scr'){S.packets[S.as].script=t.value;const w=words(t.value);const el=$('#wc');el.textContent=w+' words'+(w>700?' — please trim to 700':'');el.className='small '+(w>700?'bad':'mute');const ps=$('#pkScript');if(ps)ps.innerHTML=pkScript(t.value);save()}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('#modal').classList.remove('show');tipClose()}});
+
+S=null;
+render();
+}
+</script>
+</body>
+</html>
